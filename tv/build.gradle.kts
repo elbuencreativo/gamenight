@@ -51,4 +51,6 @@ dependencies {
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    // org.json real para probar el parseo de Spotify en JVM (el de android.jar son stubs).
+    testImplementation("org.json:json:20240303")
 }

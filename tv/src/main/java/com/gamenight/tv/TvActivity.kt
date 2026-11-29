@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import com.gamenight.tv.audio.Sounds
 import com.gamenight.tv.server.TvServer
+import com.gamenight.tv.spotify.SpotifyRepository
 import com.gamenight.tv.server.TvUiState
 import com.gamenight.tv.ui.TvRoot
 
@@ -21,7 +22,8 @@ class TvActivity : ComponentActivity() {
         server = TvServer(applicationContext, lifecycleScope)
         server.start()
         sounds = Sounds(this)
-        setContent { TvRoot(server, sounds) }
+        val spotify = SpotifyRepository(applicationContext)
+        setContent { TvRoot(server, sounds, spotify) }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

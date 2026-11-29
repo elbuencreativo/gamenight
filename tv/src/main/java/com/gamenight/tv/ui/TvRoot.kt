@@ -12,7 +12,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.gamenight.tv.spotify.SpotifyCard
+import com.gamenight.tv.spotify.SpotifyRepository
+import com.gamenight.tv.spotify.spotifyCardVisible
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
@@ -26,7 +32,7 @@ import com.gamenight.tv.server.TvUiState
 import kotlinx.coroutines.delay
 
 @Composable
-fun TvRoot(server: TvServer, sounds: Sounds? = null) {
+fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository? = null) {
     val ui by server.ui.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(BURN_IN_STEP_MS); step++ } }
@@ -70,6 +76,10 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null) {
                     if (!s.connected) ReconnectOverlay()
                 }
             }
+        }
+        if (spotify != null) {
+            val settings by server.settings.collectAsStateWithLifecycle()
+            SpotifyCard(spotify, spotifyCardVisible(ui, settings.showSpotify), Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 21.dp))
         }
         DimOverlay(ui)
     }
