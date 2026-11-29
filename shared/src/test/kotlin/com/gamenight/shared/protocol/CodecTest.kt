@@ -17,6 +17,7 @@ class CodecTest {
             Snapshot(TvScreen.NightIdle("Sábado", listOf(StandingView(ana, 1, 1, 1)), "Catan")),
             Snapshot(TvScreen.Podium("Catan", listOf(PlacementView(ana, 1, 10)))),
             Snapshot(TvScreen.Champion("Sábado", emptyList(), 3, 130)),
+            Snapshot(null),
             RouletteSpin("a"), ScoreChanged("a", -5), LeadChanged("a"), Settings(true, false),
             Paired("dev", "Sala"), Rejected(RejectReason.PROTOCOL_MISMATCH), AwaitingConfirmation,
         )

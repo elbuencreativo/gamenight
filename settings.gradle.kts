@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 rootProject.name = "GameNight"
 include(":shared")
 include(":mobile")
+include(":tv")

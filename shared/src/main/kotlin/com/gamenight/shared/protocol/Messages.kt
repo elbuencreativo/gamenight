@@ -39,7 +39,7 @@ sealed interface Message
 @Serializable @SerialName("auth")
 data class Auth(val protocolVersion: Int, val phoneName: String, val pairToken: String?, val code: String?, val deviceToken: String?) : Message
 
-@Serializable @SerialName("snapshot") data class Snapshot(val screen: TvScreen) : Message
+@Serializable @SerialName("snapshot") data class Snapshot(val screen: TvScreen?) : Message
 @Serializable @SerialName("roulette_spin") data class RouletteSpin(val winnerId: String) : Message
 @Serializable @SerialName("score_changed") data class ScoreChanged(val playerId: String, val delta: Int) : Message
 @Serializable @SerialName("lead_changed") data class LeadChanged(val playerId: String) : Message
