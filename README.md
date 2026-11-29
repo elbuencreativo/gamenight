@@ -54,7 +54,7 @@ python3 tools/spotify_auth.py <CLIENT_ID>
 adb -s IP:PUERTO push ~/.gamenight/spotify.json /sdcard/Android/data/com.gamenight.tv/files/spotify.json
 ```
 
-Cada TV necesita **su propia** autorización (vuelve a correr el script antes de enviarla a otra TV), por la misma razón. El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
+GameNight se usa solo en la TV "Teatro" (`adb connect 192.168.1.32:5555`). Si algún día se instala en otra TV, esa TV necesita **su propia** autorización (vuelve a correr el script antes de enviarla), por la misma razón. El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
 
 ## Verificación en dispositivos
 
