@@ -1,0 +1,55 @@
+package com.gamenight.mobile.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+data class AppSettings(
+    val showSpotify: Boolean = true,
+    val soundsOn: Boolean = false,
+    val haptics: Boolean = true,
+    val tvName: String? = null,
+    val tvHost: String? = null,
+    val tvPort: Int? = null,
+    val deviceToken: String? = null,
+)
+
+private val Context.dataStore by preferencesDataStore("settings")
+
+class SettingsStore(private val context: Context) {
+    val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        AppSettings(
+            showSpotify = p[SHOW_SPOTIFY] ?: true,
+            soundsOn = p[SOUNDS] ?: false,
+            haptics = p[HAPTICS] ?: true,
+            tvName = p[TV_NAME], tvHost = p[TV_HOST], tvPort = p[TV_PORT], deviceToken = p[DEVICE_TOKEN],
+        )
+    }
+
+    suspend fun setShowSpotify(v: Boolean) = context.dataStore.edit { it[SHOW_SPOTIFY] = v }
+    suspend fun setSounds(v: Boolean) = context.dataStore.edit { it[SOUNDS] = v }
+    suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[HAPTICS] = v }
+
+    suspend fun saveTv(name: String, host: String, port: Int, deviceToken: String) = context.dataStore.edit {
+        it[TV_NAME] = name; it[TV_HOST] = host; it[TV_PORT] = port; it[DEVICE_TOKEN] = deviceToken
+    }
+
+    suspend fun forgetTv() = context.dataStore.edit {
+        it.remove(TV_NAME); it.remove(TV_HOST); it.remove(TV_PORT); it.remove(DEVICE_TOKEN)
+    }
+
+    private companion object {
+        val SHOW_SPOTIFY = booleanPreferencesKey("show_spotify")
+        val SOUNDS = booleanPreferencesKey("sounds_on")
+        val HAPTICS = booleanPreferencesKey("haptics")
+        val TV_NAME = stringPreferencesKey("tv_name")
+        val TV_HOST = stringPreferencesKey("tv_host")
+        val TV_PORT = intPreferencesKey("tv_port")
+        val DEVICE_TOKEN = stringPreferencesKey("device_token")
+    }
+}
