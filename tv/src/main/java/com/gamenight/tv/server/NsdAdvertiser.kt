@@ -3,6 +3,7 @@ package com.gamenight.tv.server
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.util.Log
 import com.gamenight.shared.protocol.NSD_SERVICE_TYPE
 
 /** Anuncia la TV en la red local para que el celular la encuentre sin escanear. */
@@ -13,8 +14,8 @@ class NsdAdvertiser(context: Context) {
     fun register(name: String, port: Int) {
         if (listener != null) return
         val l = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(info: NsdServiceInfo) {}
-            override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { listener = null }
+            override fun onServiceRegistered(info: NsdServiceInfo) { Log.i(TAG, "NSD registrado: ${info.serviceName}") }
+            override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { Log.w(TAG, "NSD falló: $code"); listener = null }
             override fun onServiceUnregistered(info: NsdServiceInfo) {}
             override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {}
         }
@@ -28,3 +29,5 @@ class NsdAdvertiser(context: Context) {
         listener = null
     }
 }
+
+private const val TAG = "GameNightTv"

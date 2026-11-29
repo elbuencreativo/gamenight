@@ -45,7 +45,8 @@ import org.java_websocket.server.WebSocketServer
 sealed interface TvUiState {
     data class Waiting(val pairUri: String, val code: String, val message: String? = null) : TvUiState
     data class Confirming(val phoneName: String) : TvUiState
-    data class Showing(val screen: TvScreen, val connected: Boolean) : TvUiState
+    /** [pairCode]: código para que otro celular tome el control (se muestra solo si el actual se desconectó). */
+    data class Showing(val screen: TvScreen, val connected: Boolean, val pairCode: String = "") : TvUiState
 }
 
 private val Context.tvStore by preferencesDataStore("tv")
@@ -82,7 +83,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
         val screen = lastScreen
         val connected = active != null
         _ui.value = when {
-            screen != null -> TvUiState.Showing(screen, connected)
+            screen != null -> TvUiState.Showing(screen, connected, pairing.code)
             protocolMismatch -> waiting("Actualiza GameNight en el celular y la TV")
             connected -> waiting("📱 Celular conectado. Inicia una noche en GameNight.")
             else -> waiting()
@@ -102,7 +103,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
         s.connectionLostTimeout = 10
         s.start()
         server = s
-        nsd.register(tvName, DEFAULT_PORT)
+        nsd.register("GameNight · $tvName", DEFAULT_PORT)
         refreshUi()
     }
 

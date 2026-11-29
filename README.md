@@ -60,11 +60,18 @@ El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:888
 
 | Punto | Resultado |
 |---|---|
-| Emparejar por QR y por código | Pendiente |
-| Reconexión tras 20 s sin Wi-Fi | Pendiente |
-| Spotify sigue sonando (Spotify Connect y app de la TV), con sonidos apagados y encendidos | Pendiente |
-| Legibilidad a 3 m con 4 y 9 jugadores | Pendiente |
-| Ruleta y confeti fluidos a 1080p | Pendiente |
-| Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria; pendiente en dispositivo |
-| Segundo celular → "¿Cambiar de celular?" | Pendiente |
+| Emparejar por código (red local, Teatro) | ✅ |
+| Emparejar por QR | Pendiente (necesita la cámara del celular) |
+| Descubrimiento en la red (NSD) | ✅ visible como "GameNight · Teatro" tras corregir el nombre |
+| Código real del celular (`TvLink` + OkHttp) contra la TV | ✅ conecta con el token guardado, marcador y "+4" |
+| Pantallas: espera, reposo, ruleta, marcador, podio, campeón, "sin noche" | ✅ leídas en Teatro |
+| "Reconectando…" al cortar la conexión, con código para otro celular | ✅ |
+| Segundo celular → "¿Cambiar de celular?" (Atrás rechaza, OK acepta, el token viejo deja de servir) | ✅ |
+| Atrás dos veces para salir | ✅ |
+| Spotify sigue sonando con GameNight abierto (sonidos apagados) | ✅ app de Spotify de la TV |
+| Sonidos encendidos: Spotify baja el volumen un instante y sigue | ✅ foco "duck", liberado a los 1,5 s |
+| App del celular completa (pantallas, QR, Wi-Fi 20 s) | Pendiente (necesita un celular real) |
+| Legibilidad a 3 m y fluidez | Pendiente (la Onn no permite capturas de pantalla) |
+| Tarjeta de Spotify | Pendiente (falta correr `tools/spotify_auth.py`) |
+| Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria |
 | Prueba instrumentada de Room | ✅ 4/4 en Onn 4K (Android 14) |

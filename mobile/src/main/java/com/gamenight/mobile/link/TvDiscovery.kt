@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.update
 
 data class FoundTv(val name: String, val host: String, val port: Int)
 
+/** La TV se anuncia como "GameNight · <nombre>" (con su nombre solo choca con el control remoto de Google TV). */
+fun displayName(serviceName: String): String = serviceName.removePrefix("GameNight · ")
+
 /** Busca TVs con GameNight en la red local (NSD). Resuelve de a una, como pide NsdManager. */
 @Suppress("DEPRECATION")
 class TvDiscovery(context: Context) {
@@ -32,7 +35,7 @@ class TvDiscovery(context: Context) {
             override fun onStartDiscoveryFailed(type: String, code: Int) { listener = null }
             override fun onStopDiscoveryFailed(type: String, code: Int) {}
             override fun onServiceFound(info: NsdServiceInfo) { queue += info; resolveNext() }
-            override fun onServiceLost(info: NsdServiceInfo) { _tvs.update { list -> list.filterNot { it.name == info.serviceName } } }
+            override fun onServiceLost(info: NsdServiceInfo) { _tvs.update { list -> list.filterNot { it.name == displayName(info.serviceName) } } }
         }
         listener = l
         nsd.discoverServices(NSD_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l)
@@ -51,7 +54,7 @@ class TvDiscovery(context: Context) {
             override fun onResolveFailed(i: NsdServiceInfo, code: Int) { resolving.set(false); resolveNext() }
             override fun onServiceResolved(i: NsdServiceInfo) {
                 val host = i.host?.hostAddress
-                if (host != null) _tvs.update { list -> (list.filterNot { it.name == i.serviceName } + FoundTv(i.serviceName, host, i.port)) }
+                if (host != null) _tvs.update { list -> (list.filterNot { it.name == displayName(i.serviceName) } + FoundTv(displayName(i.serviceName), host, i.port)) }
                 resolving.set(false); resolveNext()
             }
         })

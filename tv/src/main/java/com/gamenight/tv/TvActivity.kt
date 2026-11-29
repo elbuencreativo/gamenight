@@ -1,7 +1,9 @@
 package com.gamenight.tv
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.widget.Toast
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,6 +17,7 @@ import com.gamenight.tv.ui.TvRoot
 class TvActivity : ComponentActivity() {
     private lateinit var server: TvServer
     private lateinit var sounds: Sounds
+    private var lastBack = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +36,15 @@ class TvActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_BACK -> { server.confirmReplace(false); return true }
             }
         }
+        // Salir cierra el servidor y se pierde la pantalla: pedir Atrás dos veces.
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastBack > EXIT_WINDOW_MS) {
+                lastBack = now
+                Toast.makeText(this, "Pulsa Atrás otra vez para salir de GameNight", Toast.LENGTH_SHORT).show()
+                return true
+            }
+        }
         return super.onKeyDown(keyCode, event)
     }
 
@@ -42,3 +54,5 @@ class TvActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
+
+private const val EXIT_WINDOW_MS = 2_500L

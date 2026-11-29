@@ -73,7 +73,7 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                     Crossfade(s.screen::class, label = "screen") { _ ->
                         ScreenFor(s.screen, flash, leadBanner, spin)
                     }
-                    if (!s.connected) ReconnectOverlay()
+                    if (!s.connected) ReconnectOverlay(s.pairCode)
                 }
             }
         }
