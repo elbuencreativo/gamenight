@@ -83,8 +83,9 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        last?.let { "Último: ${state.players[it.playerId]?.name ?: "?"} ${signed(it.delta)}" } ?: "Toca el número para escribir puntos",
+                        last?.let { "Último: ${state.players[it.playerId]?.name ?: "?"} ${signed(it.delta)}" } ?: "Toca el número para escribir",
                         Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1,
                     )
                     OutlinedButton(onClick = { scope.launch { c.undo() } }, enabled = last != null) { Text("Deshacer") }
                 }

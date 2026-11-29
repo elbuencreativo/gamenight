@@ -50,13 +50,13 @@ class TvActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_BACK -> { server.confirmReplace(false); return true }
             }
         }
-        // OK en la pantalla de espera: instalar si hay versión nueva, si no buscar.
-        if (server.ui.value is TvUiState.Waiting && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+        // OK en cualquier pantalla: si hay versión nueva, instalarla (el instalador de Android pide confirmar).
+        // En la pantalla de espera, sin versión nueva, OK busca una.
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             when (updates.state.value) {
-                is UpdateUiState.Available, is UpdateUiState.NeedsPermission -> updates.install()
-                else -> updates.check()
+                is UpdateUiState.Available, is UpdateUiState.NeedsPermission -> { updates.install(); return true }
+                else -> if (server.ui.value is TvUiState.Waiting) { updates.check(); return true }
             }
-            return true
         }
         // Salir cierra el servidor y se pierde la pantalla: pedir Atrás dos veces.
         if (keyCode == KeyEvent.KEYCODE_BACK) {

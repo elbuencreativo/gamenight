@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import com.gamenight.tv.spotify.SpotifyCard
@@ -79,6 +82,12 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                         ScreenFor(s.screen, flash, leadBanner, spin)
                     }
                     if (!s.connected) ReconnectOverlay(s.pairCode)
+                    updateBadge(updates?.state?.collectAsStateWithLifecycle()?.value)?.let { msg ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                            TvText(msg, 22.sp, Palette.Background, FontWeight.Bold, Modifier.padding(20.dp)
+                                .background(Palette.Accent, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
+                        }
+                    }
                 }
             }
         }
@@ -123,4 +132,13 @@ fun updateLine(s: UpdateUiState?, versionName: String): String = when (s) {
     is UpdateUiState.Downloading -> "Descargando ${s.info.versionName}…"
     is UpdateUiState.Installing -> "Abriendo el instalador…"
     is UpdateUiState.Failed -> "${s.message} · OK para reintentar"
+}
+
+/** Aviso de actualización en cualquier pantalla (no solo en la de espera); OK la instala. */
+fun updateBadge(s: UpdateUiState?): String? = when (s) {
+    is UpdateUiState.Available -> "⬆️ Versión ${s.info.versionName} disponible · pulsa OK"
+    is UpdateUiState.NeedsPermission -> "Permite instalar apps desde GameNight y pulsa OK"
+    is UpdateUiState.Downloading -> "Descargando ${s.info.versionName}…"
+    is UpdateUiState.Installing -> "Abriendo el instalador…"
+    else -> null
 }

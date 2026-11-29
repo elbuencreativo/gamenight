@@ -43,7 +43,7 @@ adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
 ## Actualizar
 
 - **Celular:** Ajustes → **Buscar actualización** → **Instalar**. Si hay versión nueva, el inicio muestra "⬆️ Nueva versión".
-- **TV:** en la pantalla de espera, **OK** busca la actualización y, si hay una, la instala. También busca sola al abrir y cada 12 h.
+- **TV:** busca sola al abrir GameNight y cada 12 h. Si hay versión nueva, aparece el aviso "⬆️ Versión … disponible · pulsa OK" abajo a la derecha en cualquier pantalla: pulsa **OK** en el control y luego **Actualizar**. En la pantalla de espera, OK también busca a mano.
 - La primera vez Android pide permitir "instalar apps desconocidas" desde GameNight.
 - Publicar una versión: sube `versionCode` y `versionName` en `tv/build.gradle.kts` y `mobile/build.gradle.kts`, haz commit y ejecuta `tools/publish_release.sh --notes "Qué cambió"`. Las actualizaciones deben ir firmadas con la misma clave (la de depuración de esta Mac).
 

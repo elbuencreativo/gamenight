@@ -10,3 +10,11 @@ class UpdateLineTest {
     @Test fun availableOffersInstall() =
         assertEquals("⬆️ Nueva versión 0.3.0 · OK para instalar", updateLine(UpdateUiState.Available(UpdateInfo(3, "0.3.0", "https://x", null, null)), "0.2.0"))
 }
+
+class UpdateBadgeTest {
+    @Test fun availableShowsBadge() =
+        assertEquals("⬆️ Versión 0.4.0 disponible · pulsa OK", updateBadge(UpdateUiState.Available(UpdateInfo(5, "0.4.0", "https://x", null, null))))
+    @Test fun nothingAvailable_noBadge() = assertEquals(null, updateBadge(UpdateUiState.UpToDate))
+    @Test fun downloading_showsProgress() =
+        assertEquals("Descargando 0.4.0…", updateBadge(UpdateUiState.Downloading(UpdateInfo(5, "0.4.0", "https://x", null, null))))
+}
