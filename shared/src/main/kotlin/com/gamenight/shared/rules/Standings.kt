@@ -16,4 +16,5 @@ fun nightStandings(nightPlayerIds: List<String>, finishedMatches: List<List<Plac
     return sorted.map { s -> s.copy(rank = sorted.indexOfFirst { cmp.compare(it, s) == 0 } + 1) }
 }
 
-fun List<Standing>.champions(): List<String> = filter { it.rank == 1 }.map { it.playerId }
+/** Primeros de la tabla; sin campeón si nadie ganó una partida (noche cerrada sin partidas). */
+fun List<Standing>.champions(): List<String> = filter { it.rank == 1 && it.wins > 0 }.map { it.playerId }

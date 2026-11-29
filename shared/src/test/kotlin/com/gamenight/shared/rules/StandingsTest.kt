@@ -31,4 +31,7 @@ class StandingsTest {
         val s = nightStandings(listOf("a", "z"), listOf(listOf(p("a", 1))))
         assertEquals(Standing("z", 0, 0, 0, 2), s.last())
     }
+
+    @Test fun noMatches_noChampion() =
+        assertEquals(emptyList(), nightStandings(listOf("a", "b"), emptyList()).champions())
 }

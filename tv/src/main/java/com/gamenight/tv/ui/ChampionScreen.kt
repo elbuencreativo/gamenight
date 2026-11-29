@@ -28,14 +28,17 @@ fun durationLabel(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h 
 
 @Composable
 fun ChampionScreen(s: TvScreen.Champion) {
-    val champs = s.standings.filter { it.rank == 1 }
+    val champs = s.standings.filter { it.rank == 1 && it.wins > 0 }
     val pulse by rememberInfiniteTransition(label = "trophy").animateFloat(1f, 1.12f,
         infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize().padding(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TvText("🏆", 120.sp, modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse })
-                TvText(if (champs.size > 1) "Campeones de la noche" else "Campeón de la noche", 32.sp, Palette.TextMuted)
+                TvText(if (champs.isEmpty()) "🎲" else "🏆", 120.sp, modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse })
+                TvText(
+                    when { champs.isEmpty() -> "Noche cerrada · sin partidas ganadas"; champs.size > 1 -> "Campeones de la noche"; else -> "Campeón de la noche" },
+                    32.sp, Palette.TextMuted,
+                )
                 champs.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayerAvatar(c.player, 64.dp); Spacer(Modifier.width(12.dp))
@@ -56,6 +59,6 @@ fun ChampionScreen(s: TvScreen.Champion) {
                 }
             }
         }
-        Confetti(champs.map { Color(it.player.color) } + listOf(Palette.Accent, Palette.Secondary, Palette.Text))
+        if (champs.isNotEmpty()) Confetti(champs.map { Color(it.player.color) } + listOf(Palette.Accent, Palette.Secondary, Palette.Text))
     }
 }

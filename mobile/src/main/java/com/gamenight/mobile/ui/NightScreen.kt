@@ -49,8 +49,11 @@ fun NightScreen(app: GameNightApp, state: AppState, nav: Nav) {
         val names = standings.champions().mapNotNull { state.players[it]?.name }
         Page(night.title, nav) { pad ->
             PageColumn(pad) {
-                Text("🏆", fontSize = 72.sp)
-                Text(if (names.size > 1) "Campeones de la noche" else "Campeón de la noche", style = MaterialTheme.typography.titleMedium)
+                Text(if (names.isEmpty()) "🎲" else "🏆", fontSize = 72.sp)
+                Text(
+                    when { names.isEmpty() -> "Noche cerrada sin partidas ganadas"; names.size > 1 -> "Campeones de la noche"; else -> "Campeón de la noche" },
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(names.joinToString(" y "), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 StandingsTable(state)
                 Button(onClick = { c.dismissChampion(); nav.reset() }, Modifier.fillMaxWidth().height(56.dp)) { Text("Listo") }
