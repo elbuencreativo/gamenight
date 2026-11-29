@@ -81,5 +81,7 @@ GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, e
 | App del celular completa (pantallas, QR, Wi-Fi 20 s) | Pendiente (necesita un celular real) |
 | Legibilidad a 3 m y fluidez | Pendiente (la Onn no permite capturas de pantalla) |
 | Tarjeta de Spotify | ✅ en Teatro: canción, artista, logo y dispositivo; la TV importó y borró el archivo enviado |
+| Buscar actualización en la TV (0.1 → 0.2.0 desde GitHub, verificación SHA-256, instalador de Android) | ✅ en Teatro |
+| Buscar actualización en el celular | Pendiente (necesita un celular real) |
 | Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria |
 | Prueba instrumentada de Room | ✅ 4/4 en Onn 4K (Android 14) |
