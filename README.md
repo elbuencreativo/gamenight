@@ -1,0 +1,70 @@
+# GameNight
+
+App para noches de juegos de mesa: el **celular** (Android) lleva el control y la **TV** (Google TV) muestra quién empieza, los puntos en vivo, el podio, el campeón de la noche y lo que suena en Spotify. Funciona solo en la red local, sin cuentas ni nube. No se publica en Play Store: se instala por ADB.
+
+- Especificación: [docs/SPEC.md](docs/SPEC.md)
+- Plan de implementación: [docs/superpowers/plans/2026-11-29-gamenight-v1.md](docs/superpowers/plans/2026-11-29-gamenight-v1.md)
+
+## Módulos
+
+| Módulo | Qué es |
+|---|---|
+| `shared` | Kotlin puro: modelo, puntaje, rotación justa, tabla de la noche, protocolo celular↔TV |
+| `mobile` | App del celular (`com.gamenight.mobile`): Room, `NightController`, pantallas, enlace con la TV |
+| `tv` | App de Google TV (`com.gamenight.tv`): servidor WebSocket (puerto 47800), pantallas, sonidos, tarjeta de Spotify |
+
+## Compilar y probar
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew :shared:test :mobile:testDebugUnitTest :tv:testDebugUnitTest
+./gradlew :mobile:connectedDebugAndroidTest      # prueba de Room; necesita un dispositivo conectado
+./gradlew :tv:assembleRelease :mobile:assembleRelease
+```
+
+Los APK quedan en `tv/build/outputs/apk/release/tv-release.apk` y `mobile/build/outputs/apk/release/mobile-release.apk` (firmados con la clave de depuración de esta Mac).
+
+## Instalar
+
+En la TV, activa la depuración inalámbrica y usa su `IP:puerto`:
+
+```bash
+adb connect 192.168.1.XX:5555
+adb -s 192.168.1.XX:5555 install -r tv/build/outputs/apk/release/tv-release.apk
+```
+
+En el celular, con depuración USB o inalámbrica:
+
+```bash
+adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
+```
+
+## Emparejar
+
+1. Abre GameNight en la TV: muestra un QR y un código de 4 dígitos.
+2. En el celular toca **📺 Sin emparejar** y luego **Escanear QR de la TV**, o elige la TV de la lista y escribe el código.
+3. La próxima vez el celular se conecta solo. Si otro celular intenta emparejarse, la TV pregunta "¿Cambiar de celular?" (OK acepta, Atrás rechaza).
+
+## Spotify (solo TV)
+
+GameNight usa la misma integración que Vesper, pero con **su propia autorización**: no copies el token de Vesper, porque Spotify puede rotarlo y una app dejaría sin acceso a la otra.
+
+```bash
+python3 tools/spotify_auth.py <CLIENT_ID>
+adb -s IP:PUERTO push ~/.gamenight/spotify.json /sdcard/Android/data/com.gamenight.tv/files/spotify.json
+```
+
+El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
+
+## Verificación en dispositivos
+
+| Punto | Resultado |
+|---|---|
+| Emparejar por QR y por código | Pendiente |
+| Reconexión tras 20 s sin Wi-Fi | Pendiente |
+| Spotify sigue sonando (Spotify Connect y app de la TV), con sonidos apagados y encendidos | Pendiente |
+| Legibilidad a 3 m con 4 y 9 jugadores | Pendiente |
+| Ruleta y confeti fluidos a 1080p | Pendiente |
+| Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria; pendiente en dispositivo |
+| Segundo celular → "¿Cambiar de celular?" | Pendiente |
+| Prueba instrumentada de Room | ✅ 4/4 en Onn 4K (Android 14) |
