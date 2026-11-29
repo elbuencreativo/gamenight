@@ -68,7 +68,7 @@ GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, e
 
 | Punto | Resultado |
 |---|---|
-| Emparejar por código (red local, Teatro) | ✅ |
+| Emparejar celular real con Teatro | ✅ |
 | Emparejar por QR | Pendiente (necesita la cámara del celular) |
 | Descubrimiento en la red (NSD) | ✅ visible como "GameNight · Teatro" tras corregir el nombre |
 | Código real del celular (`TvLink` + OkHttp) contra la TV | ✅ conecta con el token guardado, marcador y "+4" |
@@ -82,6 +82,6 @@ GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, e
 | Legibilidad a 3 m y fluidez | Pendiente (la Onn no permite capturas de pantalla) |
 | Tarjeta de Spotify | ✅ en Teatro: canción, artista, logo y dispositivo; la TV importó y borró el archivo enviado |
 | Buscar actualización en la TV (0.1 → 0.2.0 desde GitHub, verificación SHA-256, instalador de Android) | ✅ en Teatro |
-| Buscar actualización en el celular | Pendiente (necesita un celular real) |
+| Buscar actualización en el celular | ✅ 0.2.0 → 0.2.1 desde Ajustes |
 | Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria |
 | Prueba instrumentada de Room | ✅ 4/4 en Onn 4K (Android 14) |
