@@ -245,8 +245,12 @@ Igual que en Vesper: una tarjeta alargada con lo que suena en la cuenta de Spoti
   - Legibilidad a 3 m.
   - Rendimiento de la ruleta y el confeti a 1080p.
 
-## 14. Preguntas abiertas
+## 14. Ideas para después
+
+- **Temas visuales de la noche (solo TV).** Al crear la noche se elige un tema que cambia el look de la TV: paleta, fondo, tipografía de títulos, estilo de la ruleta y del confeti. Ejemplos: **Fantasía** (pergamino, dorados, runas), **Sci-Fi** (neón, rejilla, brillo cian), **Racing** (bandera a cuadros, velocímetro, semáforo de salida). El celular manda el tema en `Settings` o en el `Snapshot`; la TV lo aplica sin cambiar la distribución de las pantallas. Fondos y adornos propios o de licencia libre.
+
+## 15. Preguntas abiertas
 
 1. ¿Nombre final y estilo visual? ¿Paleta propia, o una prima de Vesper?
-2. ¿Se publica en Play Store o se instala directo (como Vesper)? Si es por Play, la autorización de Spotify por ADB no sirve para otros usuarios: habría que adelantar la autorización desde el celular, y Spotify pide aprobación (cuota extendida) para usuarios fuera del panel de desarrollo.
+2. ~~¿Play Store?~~ Resuelto: no se publica en Play Store. Se instala directo y se actualiza desde GitHub Releases (`elbuencreativo/gamenight`). Se usa solo en la TV "Teatro".
 3. ¿Plantillas precargadas con juegos comunes, o la lista empieza vacía?

@@ -20,10 +20,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gamenight.shared.protocol.parsePairUri
 import com.gamenight.tv.server.TvUiState
 
 @Composable
-fun WaitingScreen(state: TvUiState.Waiting) {
+fun WaitingScreen(state: TvUiState.Waiting, updateLine: String = "") {
     val qr = remember(state.pairUri) { qrBitmap(state.pairUri) }
     Row(Modifier.fillMaxSize().background(Palette.Background).padding(64.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -32,7 +33,9 @@ fun WaitingScreen(state: TvUiState.Waiting) {
             if (state.message == null) {
                 BasicText("Escanea el código o escribe este número:", style = TextStyle(color = Palette.TextMuted, fontSize = 24.sp))
                 BasicText(state.code.toCharArray().joinToString(" "), style = TextStyle(color = Palette.Text, fontSize = 72.sp, fontWeight = FontWeight.Bold))
+                parsePairUri(state.pairUri)?.let { BasicText("IP de esta TV: ${it.host}", style = TextStyle(color = Palette.TextMuted, fontSize = 24.sp)) }
             }
+            if (updateLine.isNotEmpty()) BasicText(updateLine, style = TextStyle(color = Palette.Accent, fontSize = 24.sp))
         }
         Spacer(Modifier.width(48.dp))
         if (state.message == null) {

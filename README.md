@@ -1,6 +1,6 @@
 # GameNight
 
-App para noches de juegos de mesa: el **celular** (Android) lleva el control y la **TV** (Google TV) muestra quién empieza, los puntos en vivo, el podio, el campeón de la noche y lo que suena en Spotify. Funciona solo en la red local, sin cuentas ni nube. No se publica en Play Store: se instala por ADB.
+App para noches de juegos de mesa: el **celular** (Android) lleva el control y la **TV** (Google TV) muestra quién empieza, los puntos en vivo, el podio, el campeón de la noche y lo que suena en Spotify. Funciona solo en la red local, sin cuentas ni nube. No se publica en Play Store: se instala desde [GitHub Releases](https://github.com/elbuencreativo/gamenight/releases/latest) o por ADB, y cada app busca sus propias actualizaciones.
 
 - Especificación: [docs/SPEC.md](docs/SPEC.md)
 - Plan de implementación: [docs/superpowers/plans/2026-11-29-gamenight-v1.md](docs/superpowers/plans/2026-11-29-gamenight-v1.md)
@@ -11,6 +11,7 @@ App para noches de juegos de mesa: el **celular** (Android) lleva el control y l
 |---|---|
 | `shared` | Kotlin puro: modelo, puntaje, rotación justa, tabla de la noche, protocolo celular↔TV |
 | `mobile` | App del celular (`com.gamenight.mobile`): Room, `NightController`, pantallas, enlace con la TV |
+| `updater` | Buscar, descargar (con verificación SHA-256) e instalar actualizaciones desde GitHub Releases; lo usan las dos apps |
 | `tv` | App de Google TV (`com.gamenight.tv`): servidor WebSocket (puerto 47800), pantallas, sonidos, tarjeta de Spotify |
 
 ## Compilar y probar
@@ -39,10 +40,17 @@ En el celular, con depuración USB o inalámbrica:
 adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
 ```
 
+## Actualizar
+
+- **Celular:** Ajustes → **Buscar actualización** → **Instalar**. Si hay versión nueva, el inicio muestra "⬆️ Nueva versión".
+- **TV:** en la pantalla de espera, **OK** busca la actualización y, si hay una, la instala. También busca sola al abrir y cada 12 h.
+- La primera vez Android pide permitir "instalar apps desconocidas" desde GameNight.
+- Publicar una versión: sube `versionCode` y `versionName` en `tv/build.gradle.kts` y `mobile/build.gradle.kts`, haz commit y ejecuta `tools/publish_release.sh --notes "Qué cambió"`. Las actualizaciones deben ir firmadas con la misma clave (la de depuración de esta Mac).
+
 ## Emparejar
 
 1. Abre GameNight en la TV: muestra un QR y un código de 4 dígitos.
-2. En el celular toca **📺 Sin emparejar** y luego **Escanear QR de la TV**, o elige la TV de la lista y escribe el código.
+2. En el celular toca **📺 Sin emparejar** y luego **Escanear QR de la TV**, elige la TV de la lista y escribe el código, o toca **Escribir IP y código de la TV** (la TV muestra su IP debajo del código).
 3. La próxima vez el celular se conecta solo. Si otro celular intenta emparejarse, la TV pregunta "¿Cambiar de celular?" (OK acepta, Atrás rechaza).
 
 ## Spotify (solo TV)
@@ -54,7 +62,7 @@ python3 tools/spotify_auth.py <CLIENT_ID>
 adb -s IP:PUERTO push ~/.gamenight/spotify.json /sdcard/Android/data/com.gamenight.tv/files/spotify.json
 ```
 
-GameNight se usa solo en la TV "Teatro" (`adb connect 192.168.1.32:5555`). Si algún día se instala en otra TV, esa TV necesita **su propia** autorización (vuelve a correr el script antes de enviarla), por la misma razón. El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
+GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, esa TV necesita **su propia** autorización (vuelve a correr el script antes de enviarla), por la misma razón. El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
 
 ## Verificación en dispositivos
 

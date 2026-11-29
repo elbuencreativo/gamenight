@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
 import com.gamenight.shared.protocol.RouletteSpin
 import com.gamenight.tv.audio.Clip
+import com.gamenight.updater.UpdateController
+import com.gamenight.updater.UpdateUiState
 import com.gamenight.tv.audio.Sounds
 import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.TvScreen
@@ -32,7 +34,7 @@ import com.gamenight.tv.server.TvUiState
 import kotlinx.coroutines.delay
 
 @Composable
-fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository? = null) {
+fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository? = null, updates: UpdateController? = null, versionName: String = "") {
     val ui by server.ui.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(BURN_IN_STEP_MS); step++ } }
@@ -67,7 +69,10 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
     Box(Modifier.fillMaxSize().background(Palette.Background)) {
         Box(Modifier.fillMaxSize().offset { burnInOffset(step) }) {
             when (val s = ui) {
-                is TvUiState.Waiting -> WaitingScreen(s)
+                is TvUiState.Waiting -> {
+                    val u = updates?.state?.collectAsStateWithLifecycle()?.value
+                    WaitingScreen(s, updateLine(u, versionName))
+                }
                 is TvUiState.Confirming -> ConfirmScreen(s)
                 is TvUiState.Showing -> {
                     Crossfade(s.screen::class, label = "screen") { _ ->
@@ -106,4 +111,16 @@ private fun DimOverlay(ui: TvUiState) {
         if (idle != null) { delay(DIM_AFTER_MS); dim = true }
     }
     if (dim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
+}
+
+/** Línea de actualización en la pantalla de espera (OK busca o instala). */
+fun updateLine(s: UpdateUiState?, versionName: String): String = when (s) {
+    null -> ""
+    UpdateUiState.Idle, UpdateUiState.UpToDate -> "Versión $versionName · OK: buscar actualización"
+    UpdateUiState.Checking -> "Buscando actualización…"
+    is UpdateUiState.Available -> "⬆️ Nueva versión ${s.info.versionName} · OK para instalar"
+    is UpdateUiState.NeedsPermission -> "Permite instalar apps desde GameNight y pulsa OK otra vez"
+    is UpdateUiState.Downloading -> "Descargando ${s.info.versionName}…"
+    is UpdateUiState.Installing -> "Abriendo el instalador…"
+    is UpdateUiState.Failed -> "${s.message} · OK para reintentar"
 }

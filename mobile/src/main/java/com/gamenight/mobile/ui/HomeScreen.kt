@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.domain.AppState
 import com.gamenight.mobile.link.LinkStatus
+import com.gamenight.updater.UpdateUiState
 
 @Composable
 fun HomeScreen(app: GameNightApp, state: AppState, nav: Nav) {
@@ -32,6 +33,10 @@ fun HomeScreen(app: GameNightApp, state: AppState, nav: Nav) {
     }) { pad ->
         PageColumn(pad) {
             AssistChip(onClick = { nav.go(Route.Pair) }, label = { Text(linkLabel(link)) })
+            val update by app.updates.state.collectAsStateWithLifecycle()
+            (update as? UpdateUiState.Available)?.let {
+                AssistChip(onClick = { nav.go(Route.Settings) }, label = { Text("⬆️ Nueva versión ${it.info.versionName}") })
+            }
             Spacer(Modifier.height(8.dp))
             val night = state.night
             if (night != null) {

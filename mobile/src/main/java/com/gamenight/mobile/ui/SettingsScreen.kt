@@ -27,6 +27,7 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             SettingSwitch("Sonidos en la TV", "Clips cortos que bajan la música un instante.", settings.soundsOn) { scope.launch { s.setSounds(it) } }
             Text("Celular", style = MaterialTheme.typography.titleMedium)
             SettingSwitch("Vibración", "Confirma los puntos y la ruleta.", settings.haptics) { scope.launch { s.setHaptics(it) } }
+            UpdateSection(app.updates)
         }
     }
 }

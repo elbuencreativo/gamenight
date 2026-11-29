@@ -14,6 +14,10 @@ import com.gamenight.shared.protocol.RejectReason
 import com.gamenight.shared.protocol.RouletteSpin
 import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.Settings
+import com.gamenight.shared.update.UpdateApp
+import com.gamenight.updater.GitHubUpdateSource
+import com.gamenight.updater.UpdateController
+import com.gamenight.updater.installedVersionCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +35,8 @@ class GameNightApp : Application() {
         private set
     lateinit var tvLink: TvLink
         private set
+    lateinit var updates: UpdateController
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -38,6 +44,8 @@ class GameNightApp : Application() {
         controller = NightController(store, appScope)
         settingsStore = SettingsStore(this)
         tvLink = TvLink(OkHttpTransport(), appScope)
+        updates = UpdateController(GitHubUpdateSource(this, UpdateApp.MOBILE), installedVersionCode(this), appScope)
+        updates.check()
         appScope.launch { controller.restore() }
 
         // Pantalla + ajustes -> TV

@@ -11,3 +11,13 @@ class ScoreButtonsTest {
     @Test fun parseButtons_emptyFallsBackToDefault() = assertEquals(listOf(1, 5, 10), parseButtons("  "))
     @Test fun parseButtons_dropsDuplicates() = assertEquals(listOf(1, 5), parseButtons("1,1,5"))
 }
+
+class IpInputTest {
+    @Test fun validIp() = kotlin.test.assertTrue(isIpv4("192.168.1.20"))
+    @Test fun incompleteOrOutOfRange() {
+        kotlin.test.assertFalse(isIpv4("192.168.1"))
+        kotlin.test.assertFalse(isIpv4("300.1.1.1"))
+        kotlin.test.assertFalse(isIpv4("1..1.1"))
+        kotlin.test.assertFalse(isIpv4(""))
+    }
+}

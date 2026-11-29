@@ -14,8 +14,9 @@ android {
         applicationId = "com.gamenight.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // -PversionCodeOverride=1 sirve para probar el buscador de actualizaciones contra el release publicado.
+        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt() ?: 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -37,6 +38,7 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":updater"))
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

@@ -30,6 +30,7 @@ import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.link.FoundTv
 import com.gamenight.mobile.link.LinkStatus
 import com.gamenight.mobile.link.TvDiscovery
+import com.gamenight.shared.protocol.DEFAULT_PORT
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -67,24 +68,42 @@ fun PairScreen(app: GameNightApp, nav: Nav) {
                     Text("Tocar para escribir el código", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            OutlinedButton(onClick = { codeFor = FoundTv("", "", DEFAULT_PORT) }, Modifier.fillMaxWidth()) { Text("Escribir IP y código de la TV") }
             OutlinedButton(onClick = { scope.launch { app.forgetTv() } }, Modifier.fillMaxWidth()) { Text("Olvidar la TV guardada") }
         }
     }
 
     codeFor?.let { tv ->
+        val manual = tv.host.isEmpty()
         var code by remember { mutableStateOf("") }
+        var host by remember { mutableStateOf(tv.host) }
         AlertDialog(
             onDismissRequest = { codeFor = null },
-            title = { Text("Código de ${tv.name}") },
+            title = { Text(if (manual) "Conectar con la TV" else "Código de ${tv.name}") },
             text = {
-                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(4) }, label = { Text("4 dígitos en la TV") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                Column {
+                    if (manual) {
+                        Text("La TV muestra su IP y el código en la pantalla de espera.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(host, { host = it.filter { c -> c.isDigit() || c == '.' }.take(15) }, label = { Text("IP de la TV (ej. 192.168.1.20)") },
+                            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    }
+                    OutlinedTextField(code, { code = it.filter(Char::isDigit).take(4) }, label = { Text("Código de 4 dígitos") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                }
             },
-            confirmButton = { TextButton(enabled = code.length == 4, onClick = { codeFor = null; app.tvLink.pairWithCode(tv.host, tv.port, code) }) { Text("Conectar") } },
+            confirmButton = {
+                TextButton(enabled = code.length == 4 && isIpv4(host), onClick = { codeFor = null; app.tvLink.pairWithCode(host, tv.port, code) }) { Text("Conectar") }
+            },
             dismissButton = { TextButton(onClick = { codeFor = null }) { Text("Cancelar") } },
         )
     }
     error?.let { e ->
         AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } })
     }
+}
+
+/** "192.168.1.20" sí; "192.168.1" o "300.1.1.1" no. */
+fun isIpv4(s: String): Boolean {
+    val parts = s.split('.')
+    return parts.size == 4 && parts.all { p -> p.isNotEmpty() && p.length <= 3 && (p.toIntOrNull() ?: 256) in 0..255 }
 }

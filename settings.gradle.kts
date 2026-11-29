@@ -16,3 +16,4 @@ rootProject.name = "GameNight"
 include(":shared")
 include(":mobile")
 include(":tv")
+include(":updater")

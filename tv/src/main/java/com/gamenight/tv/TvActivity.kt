@@ -8,7 +8,16 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import com.gamenight.shared.update.UPDATE_INTERVAL_MS
+import com.gamenight.shared.update.UpdateApp
 import com.gamenight.tv.audio.Sounds
+import com.gamenight.updater.GitHubUpdateSource
+import com.gamenight.updater.UpdateController
+import com.gamenight.updater.UpdateUiState
+import com.gamenight.updater.installedVersionCode
+import com.gamenight.updater.installedVersionName
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.gamenight.tv.server.TvServer
 import com.gamenight.tv.spotify.SpotifyRepository
 import com.gamenight.tv.server.TvUiState
@@ -18,6 +27,7 @@ class TvActivity : ComponentActivity() {
     private lateinit var server: TvServer
     private lateinit var sounds: Sounds
     private var lastBack = 0L
+    private lateinit var updates: UpdateController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,7 +36,11 @@ class TvActivity : ComponentActivity() {
         server.start()
         sounds = Sounds(this)
         val spotify = SpotifyRepository(applicationContext)
-        setContent { TvRoot(server, sounds, spotify) }
+        updates = UpdateController(GitHubUpdateSource(applicationContext, UpdateApp.TV), installedVersionCode(this), lifecycleScope)
+        // Busca sola al abrir y cada 12 h mientras la app sigue abierta.
+        lifecycleScope.launch { while (true) { if (updates.state.value !is UpdateUiState.Available) updates.check(); delay(UPDATE_INTERVAL_MS) } }
+        val version = installedVersionName(this)
+        setContent { TvRoot(server, sounds, spotify, updates, version) }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -35,6 +49,14 @@ class TvActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { server.confirmReplace(true); return true }
                 KeyEvent.KEYCODE_BACK -> { server.confirmReplace(false); return true }
             }
+        }
+        // OK en la pantalla de espera: instalar si hay versión nueva, si no buscar.
+        if (server.ui.value is TvUiState.Waiting && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            when (updates.state.value) {
+                is UpdateUiState.Available, is UpdateUiState.NeedsPermission -> updates.install()
+                else -> updates.check()
+            }
+            return true
         }
         // Salir cierra el servidor y se pierde la pantalla: pedir Atrás dos veces.
         if (keyCode == KeyEvent.KEYCODE_BACK) {
