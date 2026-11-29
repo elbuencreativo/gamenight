@@ -30,7 +30,7 @@ import com.gamenight.mobile.domain.AppState
 import com.gamenight.mobile.domain.NightController
 import com.gamenight.shared.model.MatchStatus
 
-enum class Route { Home, Players, Templates, NewNight, QuickMatch, Night, NewMatch, Roulette, Scoreboard, MatchEnd, History, Settings }
+enum class Route { Home, Players, Templates, NewNight, QuickMatch, Night, NewMatch, Roulette, Scoreboard, MatchEnd, History, Settings, Pair }
 
 /** Pila de navegación mínima (sin navigation-compose). */
 class Nav(private val stack: SnapshotStateList<Route>) {
@@ -69,6 +69,7 @@ fun GameNightRoot(app: GameNightApp) {
         Route.MatchEnd -> MatchEndScreen(c, state, nav)
         Route.History -> HistoryScreen(app, nav)
         Route.Settings -> SettingsScreen(app, settings, nav)
+        Route.Pair -> PairScreen(app, nav)
     }
 }
 

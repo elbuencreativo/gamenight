@@ -3,6 +3,7 @@ package com.gamenight.mobile.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
         PageColumn(pad) {
             Text("TV", style = MaterialTheme.typography.titleMedium)
             Text(settings.tvName?.let { "Emparejada con $it" } ?: "Sin TV emparejada", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
             SettingSwitch("Tarjeta de Spotify en la TV", "Muestra lo que suena en tu casa.", settings.showSpotify) { scope.launch { s.setShowSpotify(it) } }
             SettingSwitch("Sonidos en la TV", "Clips cortos que bajan la música un instante.", settings.soundsOn) { scope.launch { s.setSounds(it) } }
             Text("Celular", style = MaterialTheme.typography.titleMedium)

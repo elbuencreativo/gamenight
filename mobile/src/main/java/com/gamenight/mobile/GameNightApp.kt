@@ -4,13 +4,21 @@ import android.app.Application
 import com.gamenight.mobile.data.SettingsStore
 import com.gamenight.mobile.data.db.GameNightDb
 import com.gamenight.mobile.data.db.RoomStore
+import com.gamenight.mobile.domain.Moment
 import com.gamenight.mobile.domain.NightController
-import com.gamenight.mobile.link.LinkStatus
+import com.gamenight.mobile.domain.toTvScreen
+import com.gamenight.mobile.link.OkHttpTransport
+import com.gamenight.mobile.link.TvLink
+import com.gamenight.shared.protocol.LeadChanged
+import com.gamenight.shared.protocol.RejectReason
+import com.gamenight.shared.protocol.RouletteSpin
+import com.gamenight.shared.protocol.ScoreChanged
+import com.gamenight.shared.protocol.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class GameNightApp : Application() {
@@ -21,14 +29,43 @@ class GameNightApp : Application() {
         private set
     lateinit var settingsStore: SettingsStore
         private set
-    /** Estado del enlace con la TV (lo alimenta TvLink en la tarea 9). */
-    val linkStatus: StateFlow<LinkStatus> = MutableStateFlow(LinkStatus.UNPAIRED)
+    lateinit var tvLink: TvLink
+        private set
 
     override fun onCreate() {
         super.onCreate()
         store = RoomStore(GameNightDb.open(this))
         controller = NightController(store, appScope)
         settingsStore = SettingsStore(this)
+        tvLink = TvLink(OkHttpTransport(), appScope)
         appScope.launch { controller.restore() }
+
+        // Pantalla + ajustes -> TV
+        appScope.launch {
+            combine(controller.state, settingsStore.settings) { s, set -> toTvScreen(s) to Settings(set.showSpotify, set.soundsOn) }
+                .collect { (screen, settings) -> tvLink.publish(screen, settings) }
+        }
+        // Momentos -> TV
+        appScope.launch {
+            controller.moments.collect { m ->
+                tvLink.moment(when (m) {
+                    is Moment.Spin -> RouletteSpin(m.winnerId)
+                    is Moment.Score -> ScoreChanged(m.playerId, m.delta)
+                    is Moment.Lead -> LeadChanged(m.playerId)
+                })
+            }
+        }
+        appScope.launch { tvLink.pairedEvents.collect { settingsStore.saveTv(it.name, it.host, it.port, it.deviceToken) } }
+        appScope.launch { tvLink.rejections.collect { if (it == RejectReason.BAD_CREDENTIALS) settingsStore.forgetTv() } }
+        // Reconectar con la TV guardada
+        appScope.launch {
+            val s = settingsStore.settings.first()
+            if (s.tvHost != null && s.tvPort != null && s.deviceToken != null) tvLink.connectSaved(s.tvHost, s.tvPort, s.deviceToken)
+        }
+    }
+
+    suspend fun forgetTv() {
+        tvLink.forget()
+        settingsStore.forgetTv()
     }
 }

@@ -26,12 +26,12 @@ import com.gamenight.mobile.link.LinkStatus
 
 @Composable
 fun HomeScreen(app: GameNightApp, state: AppState, nav: Nav) {
-    val link by app.linkStatus.collectAsStateWithLifecycle()
+    val link by app.tvLink.status.collectAsStateWithLifecycle()
     Page("GameNight", nav, actions = {
         IconButton(onClick = { nav.go(Route.Settings) }) { Icon(Icons.Filled.Settings, "Ajustes") }
     }) { pad ->
         PageColumn(pad) {
-            AssistChip(onClick = { nav.go(Route.Settings) }, label = { Text(linkLabel(link)) })
+            AssistChip(onClick = { nav.go(Route.Pair) }, label = { Text(linkLabel(link)) })
             Spacer(Modifier.height(8.dp))
             val night = state.night
             if (night != null) {

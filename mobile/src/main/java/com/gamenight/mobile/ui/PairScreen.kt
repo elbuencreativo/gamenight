@@ -1,0 +1,90 @@
+package com.gamenight.mobile.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gamenight.mobile.GameNightApp
+import com.gamenight.mobile.link.FoundTv
+import com.gamenight.mobile.link.LinkStatus
+import com.gamenight.mobile.link.TvDiscovery
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import kotlinx.coroutines.launch
+
+@Composable
+fun PairScreen(app: GameNightApp, nav: Nav) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val discovery = remember { TvDiscovery(context) }
+    DisposableEffect(Unit) { discovery.start(); onDispose { discovery.stop() } }
+    val tvs by discovery.tvs.collectAsStateWithLifecycle()
+    val status by app.tvLink.status.collectAsStateWithLifecycle()
+    var codeFor by remember { mutableStateOf<FoundTv?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(status) { if (status == LinkStatus.CONNECTED) nav.back() }
+
+    Page("Emparejar TV", nav) { pad ->
+        PageColumn(pad) {
+            Text(linkLabel(status), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = {
+                val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+                GmsBarcodeScanning.getClient(context, options).startScan()
+                    .addOnSuccessListener { code ->
+                        val raw = code.rawValue.orEmpty()
+                        if (raw.startsWith("gamenight://")) app.tvLink.pairWithUri(raw) else error = "Ese no es un código de GameNight."
+                    }
+                    .addOnFailureListener { error = "No se pudo abrir el escáner. Usa el código de 4 dígitos." }
+            }, Modifier.fillMaxWidth().height(56.dp)) { Text("Escanear QR de la TV") }
+            Text("TVs en tu red", style = MaterialTheme.typography.titleMedium)
+            if (tvs.isEmpty()) Text("Buscando… abre GameNight en la TV.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            tvs.forEach { tv ->
+                Column(Modifier.fillMaxWidth().clickable { codeFor = tv }.padding(vertical = 10.dp)) {
+                    Text("📺 ${tv.name}", style = MaterialTheme.typography.titleMedium)
+                    Text("Tocar para escribir el código", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            OutlinedButton(onClick = { scope.launch { app.forgetTv() } }, Modifier.fillMaxWidth()) { Text("Olvidar la TV guardada") }
+        }
+    }
+
+    codeFor?.let { tv ->
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { codeFor = null },
+            title = { Text("Código de ${tv.name}") },
+            text = {
+                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(4) }, label = { Text("4 dígitos en la TV") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+            },
+            confirmButton = { TextButton(enabled = code.length == 4, onClick = { codeFor = null; app.tvLink.pairWithCode(tv.host, tv.port, code) }) { Text("Conectar") } },
+            dismissButton = { TextButton(onClick = { codeFor = null }) { Text("Cancelar") } },
+        )
+    }
+    error?.let { e ->
+        AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } })
+    }
+}
