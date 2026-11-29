@@ -33,6 +33,14 @@ class TvScreenMapperTest {
         val m = match(MatchStatus.SETUP)
         val s = assertIs<TvScreen.Roulette>(toTvScreen(base.copy(matches = listOf(m), current = m, draw = RouletteDraw(listOf("b"), listOf("a")))))
         assertEquals(listOf("a"), s.excluded); assertEquals(2, s.players.size)
+        assertNull(s.winnerId)
+    }
+
+    @Test fun roulette_carriesPendingWinner() {
+        val m = match(MatchStatus.SETUP)
+        val s = assertIs<TvScreen.Roulette>(toTvScreen(base.copy(matches = listOf(m), current = m,
+            draw = RouletteDraw(listOf("b"), listOf("a")), pendingStarterId = "b")))
+        assertEquals("b", s.winnerId)
     }
 
     @Test fun playing_scoreboard_rowsOrderedByPlace_lowestRule() {

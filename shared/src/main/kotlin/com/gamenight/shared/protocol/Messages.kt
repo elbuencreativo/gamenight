@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 const val PROTOCOL_VERSION = 1
 const val DEFAULT_PORT = 47800
 const val NSD_SERVICE_TYPE = "_gamenight._tcp"
+/** Tiempo que el podio queda en la TV antes de volver al reposo de la noche. */
+const val PODIUM_DURATION_MS = 8_000L
 
 @Serializable data class PlayerView(val id: String, val name: String, val color: Long, val emoji: String)
 @Serializable data class ScoreRow(val player: PlayerView, val total: Int, val place: Int)
@@ -20,7 +22,14 @@ sealed interface TvScreen {
     data class NightIdle(val title: String, val standings: List<StandingView>, val lastMatch: String?) : TvScreen
 
     @Serializable @SerialName("roulette")
-    data class Roulette(val gameName: String, val gameEmoji: String, val players: List<PlayerView>, val excluded: List<String>) : TvScreen
+    data class Roulette(
+        val gameName: String,
+        val gameEmoji: String,
+        val players: List<PlayerView>,
+        val excluded: List<String>,
+        /** Resultado ya decidido por el celular (para una TV que se reconecta). */
+        val winnerId: String? = null,
+    ) : TvScreen
 
     @Serializable @SerialName("scoreboard")
     data class Scoreboard(val gameName: String, val gameEmoji: String, val rows: List<ScoreRow>, val target: Int?, val winRule: WinRule) : TvScreen

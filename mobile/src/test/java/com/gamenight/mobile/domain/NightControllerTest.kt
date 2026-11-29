@@ -13,6 +13,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import com.gamenight.shared.protocol.PODIUM_DURATION_MS
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -153,5 +156,15 @@ class NightControllerTest {
         c.dismissChampion()
         assertNull(c.state.value.night)
         assertNotNull(c.state.value.players["ana"])
+    }
+
+    @Test fun podium_autoDismissAfter8s() = runTest {
+        val c = controller(seeded()); c.playing(); c.addScore("ana", 5)
+        c.finishMatch()
+        assertNotNull(c.state.value.lastPodium)
+        advanceTimeBy(PODIUM_DURATION_MS - 1); runCurrent()
+        assertNotNull(c.state.value.lastPodium)
+        advanceTimeBy(2); runCurrent()
+        assertNull(c.state.value.lastPodium)
     }
 }

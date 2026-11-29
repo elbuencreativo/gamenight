@@ -28,7 +28,7 @@ fun toTvScreen(state: AppState): TvScreen? {
             state.lastPodium.map { PlacementView(state.view(it.playerId), it.place, it.total) },
         )
         current?.status == MatchStatus.SETUP && state.draw != null ->
-            TvScreen.Roulette(current.gameName, current.gameEmoji, current.playerIds.map { state.view(it) }, state.draw.excluded)
+            TvScreen.Roulette(current.gameName, current.gameEmoji, current.playerIds.map { state.view(it) }, state.draw.excluded, state.pendingStarterId)
         current?.status == MatchStatus.PLAYING -> TvScreen.Scoreboard(
             current.gameName, current.gameEmoji,
             placements(state.totals(), current.rules.winRule).map { ScoreRow(state.view(it.playerId), it.total, it.place) },

@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
+import com.gamenight.shared.protocol.RouletteSpin
+import com.gamenight.tv.audio.Clip
+import com.gamenight.tv.audio.Sounds
 import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.tv.server.TvServer
@@ -23,7 +26,7 @@ import com.gamenight.tv.server.TvUiState
 import kotlinx.coroutines.delay
 
 @Composable
-fun TvRoot(server: TvServer) {
+fun TvRoot(server: TvServer, sounds: Sounds? = null) {
     val ui by server.ui.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(BURN_IN_STEP_MS); step++ } }
@@ -31,11 +34,22 @@ fun TvRoot(server: TvServer) {
     // Momentos del marcador
     var flash by remember { mutableStateOf<ScoreFlash?>(null) }
     var leadBanner by remember { mutableStateOf<String?>(null) }
+    var spin by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    val screenType = ((ui as? TvUiState.Showing)?.screen)?.let { it::class }
+    LaunchedEffect(screenType) {
+        if (screenType != TvScreen.Roulette::class) spin = null
+        when (screenType) {
+            TvScreen.Podium::class -> sounds?.play(Clip.PODIUM, server.settings.value.soundsOn)
+            TvScreen.Champion::class -> sounds?.play(Clip.CHAMPION, server.settings.value.soundsOn)
+            else -> Unit
+        }
+    }
     LaunchedEffect(Unit) {
         server.moments.collect { m ->
             val screen = (server.ui.value as? TvUiState.Showing)?.screen as? TvScreen.Scoreboard
             when (m) {
                 is ScoreChanged -> flash = ScoreFlash(m.playerId, m.delta, System.nanoTime())
+                is RouletteSpin -> { spin = m.winnerId to System.nanoTime(); sounds?.play(Clip.SPIN, server.settings.value.soundsOn) }
                 is LeadChanged -> leadBanner = screen?.rows?.firstOrNull { it.player.id == m.playerId }?.let { "¡${it.player.name} toma el liderato!" }
                 else -> Unit
             }
@@ -51,7 +65,7 @@ fun TvRoot(server: TvServer) {
                 is TvUiState.Confirming -> ConfirmScreen(s)
                 is TvUiState.Showing -> {
                     Crossfade(s.screen::class, label = "screen") { _ ->
-                        ScreenFor(s.screen, flash, leadBanner)
+                        ScreenFor(s.screen, flash, leadBanner, spin)
                     }
                     if (!s.connected) ReconnectOverlay()
                 }
@@ -62,11 +76,13 @@ fun TvRoot(server: TvServer) {
 }
 
 @Composable
-private fun ScreenFor(screen: TvScreen, flash: ScoreFlash?, leadBanner: String?) {
+private fun ScreenFor(screen: TvScreen, flash: ScoreFlash?, leadBanner: String?, spin: Pair<String, Long>?) {
     when (screen) {
         is TvScreen.NightIdle -> NightIdleScreen(screen)
         is TvScreen.Scoreboard -> ScoreboardScreen(screen, flash, leadBanner)
-        else -> Box(Modifier.fillMaxSize()) { TvText(screen::class.simpleName.orEmpty()) }
+        is TvScreen.Roulette -> RouletteScreen(screen, spin)
+        is TvScreen.Podium -> PodiumScreen(screen)
+        is TvScreen.Champion -> ChampionScreen(screen)
     }
 }
 

@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.gamenight.shared.protocol.PODIUM_DURATION_MS
 
 data class AppState(
     val night: Night? = null,
@@ -181,6 +184,10 @@ class NightController(
         _state.update {
             it.copy(current = null, events = emptyList(), matches = it.matches.upsert(finished),
                 results = it.results + (m.id to podium), lastPodium = podium, targetPrompt = false)
+        }
+        scope.launch {
+            delay(PODIUM_DURATION_MS)
+            _state.update { s -> if (s.lastPodium === podium) s.copy(lastPodium = null) else s }
         }
     }
 
