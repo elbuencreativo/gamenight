@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,15 +60,17 @@ fun NewMatchScreen(app: GameNightApp, state: AppState, nav: Nav) {
         ) { Text("Girar ruleta") }
     }) { pad ->
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { Text("Juego", style = MaterialTheme.typography.titleMedium) }
-            items(templates, key = { it.id }) { t ->
+            item { Text("¿Qué jugamos hoy? (${selected.size} jugadores)", style = MaterialTheme.typography.titleMedium) }
+            val fitsFirst = templates.sortedBy { t -> if (fits(t, selected.size)) 0 else 1 }
+            items(fitsFirst, key = { it.id }) { t ->
                 Row(Modifier.fillMaxWidth()
                     .background(if (t.id == chosen) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, RoundedCornerShape(12.dp))
                     .clickable { chosen = t.id }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(t.emoji, fontSize = 28.sp)
-                    Column { Text(t.name, style = MaterialTheme.typography.titleMedium)
-                        Text(describe(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.alpha(if (fits(t, selected.size)) 1f else 0.5f)) { Text(t.name, style = MaterialTheme.typography.titleMedium)
+                        Text(describe(t) + if (fits(t, selected.size)) "" else " · no es para ${selected.size}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             item { TextButton(onClick = { nav.go(Route.Templates) }) { Text("＋ Nuevo juego") } }
@@ -82,4 +85,10 @@ fun NewMatchScreen(app: GameNightApp, state: AppState, nav: Nav) {
             }
         }
     }
+}
+
+/** ¿El juego sirve para [players]? Sin datos de BGG no se descarta. */
+fun fits(t: GameTemplate, players: Int): Boolean {
+    val min = t.minPlayers; val max = t.maxPlayers
+    return (min == null || players >= min) && (max == null || players <= max)
 }

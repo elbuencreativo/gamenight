@@ -245,6 +245,14 @@ Igual que en Vesper: una tarjeta alargada con lo que suena en la cuenta de Spoti
   - Legibilidad a 3 m.
   - Rendimiento de la ruleta y el confeti a 1080p.
 
+## 13b. Cambios de la versión 0.3.0
+
+- **Puntos:** botones fijos +1 +5 +10 y −1 −5 −10 en el marcador del celular (sin mantener presionado). Los negativos siempre están permitidos. Al crear un juego solo se pregunta si gana el más alto o el más bajo.
+- **Fin de la partida / Cancelar partida:** siempre visibles en el marcador. Cancelar descarta los puntos, no da podio y no cuenta para la rotación.
+- **Rotación justa oculta:** la regla sigue funcionando, pero ni el celular ni la TV atenúan ni explican quién quedó fuera; solo tras el resultado se atenúan los demás sectores.
+- **Drama en la TV:** la ruleta gira lenta mientras espera, la flecha golpea en cada sector, frena con suspenso y revela con destello; el celular muestra "Mira la TV…" hasta que la TV revela (7 s). El podio se revela por partes (3.º, 2.º, "Y el ganador es…", 1.º con foco y confeti). Los puntos iluminan la fila (verde/rojo), el número salta, el cambio sube flotando y las restas sacuden la fila; el líder lleva 👑.
+- **BoardGameGeek:** al crear un juego se busca en BGG (API XML2 con token de aplicación registrada, uso no comercial; el token se pega en Ajustes). Se guardan nombre, portada, jugadores y duración. En "Nueva partida" los juegos que sirven para los jugadores de hoy van primero; la ruleta de la TV muestra la portada.
+
 ## 14. Ideas para después
 
 - **Temas visuales de la noche (solo TV).** Al crear la noche se elige un tema que cambia el look de la TV: paleta, fondo, tipografía de títulos, estilo de la ruleta y del confeti. Ejemplos: **Fantasía** (pergamino, dorados, runas), **Sci-Fi** (neón, rejilla, brillo cian), **Racing** (bandera a cuadros, velocímetro, semáforo de salida). El celular manda el tema en `Settings` o en el `Snapshot`; la TV lo aplica sin cambiar la distribución de las pantallas. Fondos y adornos propios o de licencia libre.

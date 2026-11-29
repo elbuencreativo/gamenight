@@ -1,7 +1,5 @@
 package com.gamenight.tv.spotify
 
-import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,12 +33,9 @@ import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.tv.R
 import com.gamenight.tv.server.TvUiState
 import com.gamenight.tv.ui.Palette
+import com.gamenight.tv.ui.RemoteImages
 import com.gamenight.tv.ui.TvText
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 private const val POLL_MS = 5_000L
 
@@ -50,17 +44,6 @@ fun spotifyCardVisible(ui: TvUiState, showSpotify: Boolean): Boolean {
     if (!showSpotify) return false
     val screen = (ui as? TvUiState.Showing)?.screen ?: return false
     return screen is TvScreen.NightIdle || screen is TvScreen.Scoreboard
-}
-
-/** Carátulas pequeñas en memoria (8 entradas). */
-private object Covers {
-    private val cache = LruCache<String, ImageBitmap>(8)
-    suspend fun load(url: String): ImageBitmap? = cache.get(url) ?: withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 8_000; readTimeout = 8_000 }
-            try { conn.inputStream.use { BitmapFactory.decodeStream(it) }?.asImageBitmap() } finally { conn.disconnect() }
-        }.getOrNull()?.also { cache.put(url, it) }
-    }
 }
 
 /**
@@ -74,7 +57,7 @@ fun SpotifyCard(repo: SpotifyRepository, visible: Boolean, modifier: Modifier = 
     }
     AnimatedVisibility(visible && info != null, modifier, enter = fadeIn(tween(400)), exit = fadeOut(tween(400))) {
         val i = info ?: return@AnimatedVisibility
-        val cover by produceState<ImageBitmap?>(null, i.coverUrl) { value = i.coverUrl?.let { Covers.load(it) } }
+        val cover by produceState<ImageBitmap?>(null, i.coverUrl) { value = i.coverUrl?.let { RemoteImages.load(it) } }
         Row(
             Modifier.width(300.dp).height(52.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Surface.copy(alpha = 0.7f)),
             verticalAlignment = Alignment.CenterVertically,

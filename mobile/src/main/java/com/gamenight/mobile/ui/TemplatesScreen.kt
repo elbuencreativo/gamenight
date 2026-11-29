@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
@@ -20,7 +19,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,23 +31,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.mobile.GameNightApp
+import com.gamenight.mobile.bgg.BggClient
+import com.gamenight.mobile.bgg.BggResult
+import com.gamenight.mobile.data.AppSettings
+import com.gamenight.shared.bgg.BggHit
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.model.GameTemplate
 import com.gamenight.shared.model.WinRule
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-/** "2, 3 ,x" -> [2, 3]. Solo enteros positivos, sin repetir; vacío -> [1, 5, 10]. */
-fun parseButtons(text: String): List<Int> =
-    text.split(',', ' ').mapNotNull { it.trim().toIntOrNull() }.filter { it > 0 }.distinct().ifEmpty { listOf(1, 5, 10) }
-
 fun describe(t: GameTemplate): String = buildString {
-    append(t.buttons.joinToString(" ") { "+$it" })
-    append(if (t.winRule == WinRule.HIGHEST) " · gana el más alto" else " · gana el más bajo")
-    t.targetScore?.let { append(" · meta $it") }
+    append(if (t.winRule == WinRule.HIGHEST) "Gana el más alto" else "Gana el más bajo")
+    playersLabel(t.minPlayers, t.maxPlayers)?.let { append(" · $it") }
+    t.playingTime?.let { append(" · $it min") }
+}
+
+fun playersLabel(min: Int?, max: Int?): String? = when {
+    min == null && max == null -> null
+    min == max -> "$min jugadores"
+    min == null -> "hasta $max jugadores"
+    max == null -> "$min+ jugadores"
+    else -> "$min–$max jugadores"
 }
 
 @Composable
@@ -79,48 +87,81 @@ fun TemplatesScreen(app: GameNightApp, nav: Nav) {
         }
     }
     editing?.let { t ->
-        TemplateDialog(t, onDismiss = { editing = null }, onSave = { scope.launch { app.store.saveTemplate(it); editing = null; reload() } })
+        TemplateDialog(t, app, onDismiss = { editing = null }, onSave = { scope.launch { app.store.saveTemplate(it); editing = null; reload() } })
     }
 }
 
 @Composable
-fun TemplateDialog(initial: GameTemplate, onDismiss: () -> Unit, onSave: (GameTemplate) -> Unit) {
-    var name by remember { mutableStateOf(initial.name) }
-    var emoji by remember { mutableStateOf(initial.emoji) }
-    var buttons by remember { mutableStateOf(initial.buttons.joinToString(", ")) }
-    var rule by remember { mutableStateOf(initial.winRule) }
-    var target by remember { mutableStateOf(initial.targetScore?.toString().orEmpty()) }
-    var negative by remember { mutableStateOf(initial.allowNegative) }
+fun TemplateDialog(initial: GameTemplate, app: GameNightApp, onDismiss: () -> Unit, onSave: (GameTemplate) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val settings by app.settingsStore.settings.collectAsStateWithLifecycle(AppSettings())
+    var draft by remember { mutableStateOf(initial) }
+    var query by remember { mutableStateOf("") }
+    var hits by remember { mutableStateOf(emptyList<BggHit>()) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val bgg = remember { BggClient() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial.name.isEmpty()) "Nuevo juego" else "Editar juego") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(name, { name = it.take(24) }, label = { Text("Nombre") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val token = settings.bggToken
+                if (token != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(query, { query = it }, label = { Text("Buscar en BoardGameGeek") }, singleLine = true, modifier = Modifier.weight(1f))
+                        TextButton(enabled = query.isNotBlank(), onClick = {
+                            status = "Buscando…"; hits = emptyList()
+                            scope.launch {
+                                when (val r = bgg.search(query, token)) {
+                                    is BggResult.Ok -> { hits = r.value; status = if (r.value.isEmpty()) "Sin resultados" else null }
+                                    is BggResult.Error -> status = r.message
+                                }
+                            }
+                        }) { Text("Buscar") }
+                    }
+                    hits.forEach { h ->
+                        Text("${h.name}${h.year?.let { " ($it)" } ?: ""}", Modifier.fillMaxWidth().clickable {
+                            status = "Cargando ${h.name}…"; hits = emptyList()
+                            scope.launch {
+                                when (val r = bgg.game(h.id, token)) {
+                                    is BggResult.Ok -> {
+                                        val g = r.value
+                                        draft = draft.copy(name = g.name.take(40), bggId = g.id, imageUrl = g.thumbnail,
+                                            minPlayers = g.minPlayers, maxPlayers = g.maxPlayers, playingTime = g.playingTime)
+                                        status = null
+                                    }
+                                    is BggResult.Error -> status = r.message
+                                }
+                            }
+                        }.padding(vertical = 6.dp))
+                    }
+                    status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                } else {
+                    Text("Para buscar juegos en BoardGameGeek, agrega tu token en Ajustes.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedTextField(draft.name, { draft = draft.copy(name = it.take(40)) }, label = { Text("Nombre") }, singleLine = true)
+                if (draft.bggId != null) {
+                    Text(listOfNotNull("BoardGameGeek #${draft.bggId}", playersLabel(draft.minPlayers, draft.maxPlayers),
+                        draft.playingTime?.let { "$it min" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     GameEmojis.forEach { e ->
                         Text(e, fontSize = 24.sp, modifier = Modifier
-                            .background(if (e == emoji) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, CircleShape)
-                            .clickable { emoji = e }.padding(4.dp))
+                            .background(if (e == draft.emoji) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, CircleShape)
+                            .clickable { draft = draft.copy(emoji = e) }.padding(4.dp))
                     }
                 }
-                OutlinedTextField(buttons, { buttons = it }, label = { Text("Botones (ej. 1, 5, 10)") }, singleLine = true)
+                Text("¿Quién gana?", style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(rule == WinRule.HIGHEST, { rule = WinRule.HIGHEST }, label = { Text("Gana el más alto") })
-                    FilterChip(rule == WinRule.LOWEST, { rule = WinRule.LOWEST }, label = { Text("Gana el más bajo") })
-                }
-                OutlinedTextField(target, { target = it.filter(Char::isDigit).take(5) }, label = { Text("Meta (opcional)") },
-                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Permitir puntos negativos", Modifier.weight(1f)); Switch(negative, { negative = it })
+                    FilterChip(draft.winRule == WinRule.HIGHEST, { draft = draft.copy(winRule = WinRule.HIGHEST) }, label = { Text("El más alto") })
+                    FilterChip(draft.winRule == WinRule.LOWEST, { draft = draft.copy(winRule = WinRule.LOWEST) }, label = { Text("El más bajo") })
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = {
-                onSave(initial.copy(name = name.trim(), emoji = emoji, buttons = parseButtons(buttons), winRule = rule,
-                    targetScore = target.toIntOrNull()?.takeIf { it > 0 }, allowNegative = negative))
-            }) { Text("Guardar") }
+            TextButton(enabled = draft.name.isNotBlank(), onClick = { onSave(draft.copy(name = draft.name.trim(), allowNegative = true)) }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )

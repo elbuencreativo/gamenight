@@ -17,6 +17,7 @@ data class AppSettings(
     val tvHost: String? = null,
     val tvPort: Int? = null,
     val deviceToken: String? = null,
+    val bggToken: String? = null,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -28,12 +29,14 @@ class SettingsStore(private val context: Context) {
             soundsOn = p[SOUNDS] ?: false,
             haptics = p[HAPTICS] ?: true,
             tvName = p[TV_NAME], tvHost = p[TV_HOST], tvPort = p[TV_PORT], deviceToken = p[DEVICE_TOKEN],
+            bggToken = p[BGG_TOKEN]?.ifBlank { null },
         )
     }
 
     suspend fun setShowSpotify(v: Boolean) = context.dataStore.edit { it[SHOW_SPOTIFY] = v }
     suspend fun setSounds(v: Boolean) = context.dataStore.edit { it[SOUNDS] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[HAPTICS] = v }
+    suspend fun setBggToken(v: String) = context.dataStore.edit { it[BGG_TOKEN] = v.trim() }
 
     suspend fun saveTv(name: String, host: String, port: Int, deviceToken: String) = context.dataStore.edit {
         it[TV_NAME] = name; it[TV_HOST] = host; it[TV_PORT] = port; it[DEVICE_TOKEN] = deviceToken
@@ -51,5 +54,6 @@ class SettingsStore(private val context: Context) {
         val TV_HOST = stringPreferencesKey("tv_host")
         val TV_PORT = intPreferencesKey("tv_port")
         val DEVICE_TOKEN = stringPreferencesKey("device_token")
+        val BGG_TOKEN = stringPreferencesKey("bgg_token")
     }
 }

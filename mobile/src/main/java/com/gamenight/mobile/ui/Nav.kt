@@ -64,7 +64,10 @@ fun GameNightRoot(app: GameNightApp) {
         Route.QuickMatch -> NewNightScreen(app, nav, quick = true)
         Route.Night -> NightScreen(app, state, nav)
         Route.NewMatch -> NewMatchScreen(app, state, nav)
-        Route.Roulette -> RouletteScreen(c, state, settings, nav)
+        Route.Roulette -> {
+            val link by app.tvLink.status.collectAsStateWithLifecycle()
+            RouletteScreen(c, state, settings, nav, tvConnected = link == com.gamenight.mobile.link.LinkStatus.CONNECTED)
+        }
         Route.Scoreboard -> ScoreboardScreen(c, state, settings, nav)
         Route.MatchEnd -> MatchEndScreen(c, state, nav)
         Route.History -> HistoryScreen(app, nav)

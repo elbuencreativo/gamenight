@@ -90,7 +90,7 @@ class NightController(
         val matches = store.matches(night.id)
         val results = matches.filter { it.status == MatchStatus.FINISHED }
             .associate { m -> m.id to placements(totals(m.playerIds, store.events(m.id)), m.rules.winRule) }
-        val current = matches.lastOrNull { it.status != MatchStatus.FINISHED }
+        val current = matches.lastOrNull { it.status == MatchStatus.SETUP || it.status == MatchStatus.PLAYING }
         val base = AppState(night, players, matches, current, results = results,
             events = current?.let { store.events(it.id) } ?: emptyList())
         _state.value = if (current?.status == MatchStatus.SETUP) base.copy(draw = drawFor(base, current.playerIds)) else base
@@ -121,7 +121,7 @@ class NightController(
     suspend fun newMatch(template: GameTemplate, playerIds: List<String>) {
         val s = _state.value
         val night = s.night ?: return
-        val match = Match(newId(), night.id, template.id, template.name, template.emoji, template.toRules(), playerIds, startedAt = clock())
+        val match = Match(newId(), night.id, template.id, template.name, template.emoji, template.toRules(), playerIds, startedAt = clock(), gameImageUrl = template.imageUrl)
         store.saveMatch(match)
         val matches = s.matches.filterNot { it.status == MatchStatus.SETUP } + match
         val next = s.copy(matches = matches, current = match, events = emptyList(), pendingStarterId = null,
@@ -191,6 +191,18 @@ class NightController(
         }
     }
 
+    /** Descarta la partida en curso (en ruleta o en juego): no hay podio ni cuenta para la rotación. */
+    suspend fun cancelMatch() {
+        val s = _state.value
+        val m = s.current ?: return
+        val cancelled = m.copy(status = MatchStatus.CANCELLED, endedAt = clock())
+        store.saveMatch(cancelled)
+        _state.update {
+            it.copy(current = null, draw = null, pendingStarterId = null, events = emptyList(),
+                matches = it.matches.filterNot { x -> x.id == m.id } + cancelled, targetPrompt = false)
+        }
+    }
+
     fun dismissPodium() = _state.update { it.copy(lastPodium = null) }
 
     suspend fun closeNight() {
@@ -205,7 +217,7 @@ class NightController(
     // --- Rotación ---
 
     private fun starterHistory(s: AppState): List<String> =
-        s.matches.filter { it.status != MatchStatus.SETUP }.sortedBy { it.startedAt }.mapNotNull { it.starterId }
+        s.matches.filter { it.status == MatchStatus.PLAYING || it.status == MatchStatus.FINISHED }.sortedBy { it.startedAt }.mapNotNull { it.starterId }
 
     private fun effective(s: AppState): Map<String, Int> {
         val night = s.night ?: return emptyMap()

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class WinRule { HIGHEST, LOWEST }
 
 @Serializable
-enum class MatchStatus { SETUP, PLAYING, FINISHED }
+enum class MatchStatus { SETUP, PLAYING, FINISHED, CANCELLED }
 
 @Serializable
 data class Player(val id: String, val name: String, val color: Long, val emoji: String, val archived: Boolean = false)
@@ -19,14 +19,21 @@ data class GameTemplate(
     val buttons: List<Int> = listOf(1, 5, 10),
     val winRule: WinRule = WinRule.HIGHEST,
     val targetScore: Int? = null,
-    val allowNegative: Boolean = false,
+    val allowNegative: Boolean = true,
+    /** Datos de BoardGameGeek, si el juego se eligió desde la búsqueda. */
+    val bggId: Int? = null,
+    val imageUrl: String? = null,
+    val minPlayers: Int? = null,
+    val maxPlayers: Int? = null,
+    val playingTime: Int? = null,
 )
 
 /** Copia de las reglas de la plantilla al crear la partida: si la plantilla cambia después, la partida no cambia. */
 @Serializable
 data class MatchRules(val buttons: List<Int>, val winRule: WinRule, val targetScore: Int?, val allowNegative: Boolean)
 
-fun GameTemplate.toRules(): MatchRules = MatchRules(buttons, winRule, targetScore, allowNegative)
+/** Siempre los botones estándar y negativos permitidos; del juego solo cuentan quién gana y la meta. */
+fun GameTemplate.toRules(): MatchRules = MatchRules(listOf(1, 5, 10), winRule, targetScore, allowNegative = true)
 
 @Serializable
 data class Night(
@@ -52,6 +59,7 @@ data class Match(
     val startedAt: Long,
     val endedAt: Long? = null,
     val status: MatchStatus = MatchStatus.SETUP,
+    val gameImageUrl: String? = null,
 )
 
 @Serializable

@@ -90,17 +90,44 @@ class NightControllerTest {
         assertFalse(c.state.value.targetPrompt)
     }
 
-    @Test fun addScore_clampedToZero_storesClampedDelta() = runTest {
-        val store = seeded(); val c = controller(store); c.playing()
+    @Test fun addScore_negativesAlwaysAllowed_evenIfTemplateSaysNo() = runTest {
+        val store = seeded(); val c = controller(store)
+        c.restore(); c.startNight("Sábado", all); c.newMatch(catan.copy(allowNegative = false), all); c.spin(); c.startMatch()
         c.addScore("ana", 3); c.addScore("ana", -5)
-        assertEquals(listOf(3, -3), store.eventList.map { it.delta })
-        assertEquals(0, c.state.value.totals()["ana"])
+        assertEquals(listOf(3, -5), store.eventList.map { it.delta })
+        assertEquals(-2, c.state.value.totals()["ana"])
     }
 
-    @Test fun undo_afterClampedSubtract_restoresPreviousTotal() = runTest {
+    @Test fun undo_afterNegative_restoresPreviousTotal() = runTest {
         val c = controller(seeded()); c.playing()
         c.addScore("ana", 3); c.addScore("ana", -5); c.undo()
         assertEquals(3, c.state.value.totals()["ana"])
+    }
+
+    @Test fun newMatch_alwaysUsesStandardButtons() = runTest {
+        val c = controller(seeded())
+        c.restore(); c.startNight("Sábado", all); c.newMatch(catan.copy(buttons = listOf(2, 3)), all)
+        assertEquals(listOf(1, 5, 10), c.state.value.current!!.rules.buttons)
+    }
+
+    @Test fun cancelMatch_discardsWithoutPodium_andReturnsToNight() = runTest {
+        val store = seeded(); val c = controller(store); c.playing(); c.addScore("ana", 5)
+        c.cancelMatch()
+        assertNull(c.state.value.current); assertNull(c.state.value.lastPodium)
+        assertTrue(c.state.value.results.isEmpty())
+        assertEquals(MatchStatus.CANCELLED, store.matchMap.values.single().status)
+    }
+
+    @Test fun cancelMatch_doesNotCountForRotation() = runTest {
+        val c = controller(seeded()); c.playing()
+        c.cancelMatch(); c.newMatch(catan, all)
+        assertTrue(c.state.value.draw!!.excluded.isEmpty())
+    }
+
+    @Test fun cancelMatch_duringSetup_isAllowed() = runTest {
+        val c = controller(seeded()); c.restore(); c.startNight("Sábado", all); c.newMatch(catan, all)
+        c.cancelMatch()
+        assertNull(c.state.value.current); assertNull(c.state.value.draw)
     }
 
     @Test fun undo_withNoEvents_isNoOp() = runTest {
@@ -124,10 +151,10 @@ class NightControllerTest {
         assertNull(c.state.value.current)
     }
 
-    @Test fun templateChangedAfterStart_matchKeepsOriginalButtons() = runTest {
+    @Test fun templateChangedAfterStart_matchKeepsOriginalRules() = runTest {
         val store = seeded(); val c = controller(store); c.playing()
-        store.saveTemplate(catan.copy(buttons = listOf(2)))
-        assertEquals(listOf(1, 5, 10), c.state.value.current!!.rules.buttons)
+        store.saveTemplate(catan.copy(winRule = com.gamenight.shared.model.WinRule.LOWEST))
+        assertEquals(com.gamenight.shared.model.WinRule.HIGHEST, c.state.value.current!!.rules.winRule)
     }
 
     @Test fun addPlayerToNight_getsMinimumBaseline() = runTest {

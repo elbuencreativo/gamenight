@@ -3,10 +3,8 @@ package com.gamenight.mobile.ui
 import android.app.Activity
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -58,9 +51,6 @@ import com.gamenight.shared.model.Player
 import com.gamenight.shared.rules.placements
 import kotlinx.coroutines.launch
 
-/** Tocar suma el valor del botón; mantener presionado lo resta. */
-fun scoreDeltaFor(button: Int, longPress: Boolean): Int = if (longPress) -button else button
-
 private fun signed(n: Int) = if (n >= 0) "+$n" else "$n"
 
 @Composable
@@ -69,7 +59,7 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
     val view = LocalView.current
     val m = state.current
     if (m == null || m.status != MatchStatus.PLAYING) {
-        LaunchedEffect(Unit) { if (state.lastPodium != null || state.night != null) nav.reset(Route.Night, Route.MatchEnd) else nav.reset() }
+        LaunchedEffect(Unit) { if (state.lastPodium != null) nav.reset(Route.Night, Route.MatchEnd) else if (state.night != null) nav.reset(Route.Night) else nav.reset() }
         return
     }
     DisposableEffect(Unit) {
@@ -77,8 +67,8 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-    var menu by remember { mutableStateOf(false) }
     var confirmFinish by remember { mutableStateOf(false) }
+    var confirmCancel by remember { mutableStateOf(false) }
     var keypadFor by remember { mutableStateOf<Player?>(null) }
     val totals = state.totals()
     val order = placements(totals, m.rules.winRule)
@@ -88,19 +78,20 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
     }
     val last = state.events.lastOrNull()
 
-    Page("${m.gameEmoji} ${m.gameName}", nav, actions = {
-        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más") }
-        DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem(text = { Text("Terminar partida") }, onClick = { menu = false; confirmFinish = true })
-        }
-    }, bottomBar = {
+    Page("${m.gameEmoji} ${m.gameName}", nav, bottomBar = {
         Surface(color = MaterialTheme.colorScheme.surface) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    last?.let { "Último: ${state.players[it.playerId]?.name ?: "?"} ${signed(it.delta)}" } ?: "Mantén presionado un botón para restar",
-                    Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = { scope.launch { c.undo() } }, enabled = last != null) { Text("Deshacer") }
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        last?.let { "Último: ${state.players[it.playerId]?.name ?: "?"} ${signed(it.delta)}" } ?: "Toca el número para escribir puntos",
+                        Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { scope.launch { c.undo() } }, enabled = last != null) { Text("Deshacer") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { confirmCancel = true }, Modifier.weight(1f)) { Text("Cancelar partida") }
+                    Button(onClick = { confirmFinish = true }, Modifier.weight(1f)) { Text("Fin de la partida") }
+                }
             }
         }
     }) { pad ->
@@ -116,7 +107,10 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
                                 modifier = Modifier.clickable { keypadFor = p }.padding(horizontal = 8.dp))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            m.rules.buttons.forEach { b -> ScoreButton(b, Color(p.color), Modifier.weight(1f)) { long -> add(p.id, scoreDeltaFor(b, long)) } }
+                            m.rules.buttons.forEach { b -> ScoreButton(b, Color(p.color), Modifier.weight(1f)) { add(p.id, b) } }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            m.rules.buttons.forEach { b -> ScoreButton(-b, Color(0xFFFF6B6B), Modifier.weight(1f)) { add(p.id, -b) } }
                         }
                     }
                 }
@@ -129,10 +123,17 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
     }
     if (confirmFinish) AlertDialog(
         onDismissRequest = { confirmFinish = false },
-        title = { Text("¿Terminar partida?") },
-        text = { Text("Se mostrará el podio en la TV.") },
-        confirmButton = { TextButton(onClick = { confirmFinish = false; scope.launch { c.finishMatch(); nav.reset(Route.Night, Route.MatchEnd) } }) { Text("Terminar") } },
-        dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Cancelar") } },
+        title = { Text("¿Fin de la partida?") },
+        text = { Text("La TV mostrará al ganador y el podio.") },
+        confirmButton = { TextButton(onClick = { confirmFinish = false; scope.launch { c.finishMatch(); nav.reset(Route.Night, Route.MatchEnd) } }) { Text("Mostrar ganador") } },
+        dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Seguir jugando") } },
+    )
+    if (confirmCancel) AlertDialog(
+        onDismissRequest = { confirmCancel = false },
+        title = { Text("¿Cancelar la partida?") },
+        text = { Text("Se descartan los puntos y no cuenta para la noche.") },
+        confirmButton = { TextButton(onClick = { confirmCancel = false; scope.launch { c.cancelMatch(); nav.reset(Route.Night) } }) { Text("Cancelar partida") } },
+        dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Seguir jugando") } },
     )
     if (state.targetPrompt) {
         val leader = order.firstOrNull()?.let { state.players[it.playerId]?.name } ?: "?"
@@ -146,15 +147,14 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ScoreButton(value: Int, color: Color, modifier: Modifier, onPress: (longPress: Boolean) -> Unit) {
+private fun ScoreButton(value: Int, color: Color, modifier: Modifier, onPress: () -> Unit) {
     Box(
-        modifier.height(52.dp).widthIn(min = 56.dp)
+        modifier.height(48.dp).widthIn(min = 56.dp)
             .background(color.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = { onPress(false) }, onLongClick = { onPress(true) }),
+            .clickable(onClick = onPress),
         contentAlignment = Alignment.Center,
-    ) { Text("+$value", fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(signed(value), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable

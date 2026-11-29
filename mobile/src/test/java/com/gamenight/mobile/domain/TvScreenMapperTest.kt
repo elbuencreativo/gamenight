@@ -43,6 +43,12 @@ class TvScreenMapperTest {
         assertEquals("b", s.winnerId)
     }
 
+    @Test fun roulette_carriesGameImage() {
+        val m = match(MatchStatus.SETUP).copy(gameImageUrl = "https://img/x.jpg")
+        val s = assertIs<TvScreen.Roulette>(toTvScreen(base.copy(matches = listOf(m), current = m, draw = RouletteDraw(listOf("a", "b"), emptyList()))))
+        assertEquals("https://img/x.jpg", s.gameImage)
+    }
+
     @Test fun playing_scoreboard_rowsOrderedByPlace_lowestRule() {
         val m = match(MatchStatus.PLAYING, WinRule.LOWEST)
         val ev = listOf(ScoreEvent("1", "m", "a", 7, 0), ScoreEvent("2", "m", "b", 2, 1))

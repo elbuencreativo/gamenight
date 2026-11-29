@@ -53,6 +53,10 @@ adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
 2. En el celular toca **📺 Sin emparejar** y luego **Escanear QR de la TV**, elige la TV de la lista y escribe el código, o toca **Escribir IP y código de la TV** (la TV muestra su IP debajo del código).
 3. La próxima vez el celular se conecta solo. Si otro celular intenta emparejarse, la TV pregunta "¿Cambiar de celular?" (OK acepta, Atrás rechaza).
 
+## BoardGameGeek
+
+Para buscar juegos al crearlos, registra una aplicación en [boardgamegeek.com/applications](https://boardgamegeek.com/applications) (uso no comercial), copia su token y pégalo en **Ajustes → BoardGameGeek** del celular. Sin token, los juegos se crean a mano.
+
 ## Spotify (solo TV)
 
 GameNight usa la misma integración que Vesper, pero con **su propia autorización**: no copies el token de Vesper, porque Spotify puede rotarlo y una app dejaría sin acceso a la otra.

@@ -19,3 +19,11 @@ class RouletteMathTest {
         assertEquals(270f, ((angle % 360f) + 360f) % 360f, 0.01f)
     }
 }
+
+class SectorUnderPointerTest {
+    @Test fun atRestFirstSectorIsUnderPointer() = kotlin.test.assertEquals(0, sectorUnderPointer(0f, 4))
+    @Test fun targetAngleLandsOnWinner() {
+        val ps = listOf("a", "b", "c", "d", "e")
+        ps.forEachIndexed { i, id -> kotlin.test.assertEquals(i, sectorUnderPointer(rouletteTargetAngle(ps, id, turns = 6), ps.size)) }
+    }
+}
