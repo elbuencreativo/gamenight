@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.TvScreen
+import com.gamenight.design.GradientText
+import com.gamenight.design.Neon
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -131,14 +133,21 @@ fun RouletteScreen(s: TvScreen.Roulette, spin: Pair<String, Long>?) {
         Row(Modifier.fillMaxSize().padding(28.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(460.dp), contentAlignment = Alignment.Center) {
                 // Halo pulsante mientras gira
-                if (spinning) Canvas(Modifier.size(460.dp)) {
-                    drawCircle(Brush.radialGradient(listOf(Palette.Accent.copy(alpha = glow), Color.Transparent)), radius = size.minDimension / 2)
+                // Halo neón: pulsa más fuerte mientras gira.
+                Canvas(Modifier.size(460.dp)) {
+                    val a = if (spinning) glow else 0.18f
+                    drawCircle(Brush.radialGradient(listOf(Neon.Magenta.copy(alpha = a), Neon.Violet.copy(alpha = a * 0.4f), Color.Transparent)), radius = size.minDimension / 2)
                 }
                 Wheel(s, rotation.value, shownWinner)
+                // Estela de luz bajo la flecha mientras gira.
+                if (spinning) Canvas(Modifier.size(410.dp)) {
+                    drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent)),
+                        startAngle = -130f, sweepAngle = 80f, useCenter = true, alpha = 0.6f)
+                }
                 Canvas(Modifier.size(460.dp)) {
                     rotate(pointerKick.value, Offset(size.width / 2, 30f)) {
                         val p = Path().apply { moveTo(size.width / 2 - 24f, 4f); lineTo(size.width / 2 + 24f, 4f); lineTo(size.width / 2, 58f); close() }
-                        drawPath(p, Palette.Text)
+                        drawPath(p, Color.White)
                     }
                 }
             }
@@ -152,7 +161,7 @@ fun RouletteScreen(s: TvScreen.Roulette, spin: Pair<String, Long>?) {
                         TvText("¡Empieza", 48.sp, Palette.Text, FontWeight.Bold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PlayerAvatar(winner, 76.dp)
-                            TvText(" ${winner.name}!", 60.sp, Palette.Accent, FontWeight.Bold)
+                            GradientText(" ${winner.name}!", 64.sp)
                         }
                     }
                 } else {
@@ -177,7 +186,7 @@ private fun Wheel(s: TvScreen.Roulette, rotation: Float, winnerId: String?) {
                 drawArc(Color(p.color).copy(alpha = alpha), -90f + i * sweep, sweep, useCenter = true, size = Size(size.width, size.height))
                 drawArc(Palette.Background, -90f + i * sweep, sweep, useCenter = true, style = Stroke(5f), size = Size(size.width, size.height))
             }
-            drawCircle(Palette.Text, radius = size.minDimension / 2, style = Stroke(6f))
+            drawCircle(Neon.Cyan, radius = size.minDimension / 2, style = Stroke(6f))
             drawCircle(Palette.Background, radius = size.minDimension * 0.09f, center = Offset(size.width / 2, size.height / 2))
         }
         s.players.forEachIndexed { i, p ->

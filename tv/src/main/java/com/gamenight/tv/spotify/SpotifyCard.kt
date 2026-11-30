@@ -33,6 +33,8 @@ import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.tv.R
 import com.gamenight.tv.server.TvUiState
 import com.gamenight.tv.ui.Palette
+import com.gamenight.design.Neon
+import androidx.compose.foundation.border
 import com.gamenight.tv.ui.RemoteImages
 import com.gamenight.tv.ui.TvText
 import kotlinx.coroutines.delay
@@ -59,7 +61,8 @@ fun SpotifyCard(repo: SpotifyRepository, visible: Boolean, modifier: Modifier = 
         val i = info ?: return@AnimatedVisibility
         val cover by produceState<ImageBitmap?>(null, i.coverUrl) { value = i.coverUrl?.let { RemoteImages.load(it) } }
         Row(
-            Modifier.width(300.dp).height(52.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Surface.copy(alpha = 0.7f)),
+            Modifier.width(300.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Neon.Bg0.copy(alpha = 0.6f)).background(Neon.Glass)
+                .border(1.dp, Neon.GlassLine, RoundedCornerShape(12.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(52.dp).background(Palette.SurfaceHigh)) {

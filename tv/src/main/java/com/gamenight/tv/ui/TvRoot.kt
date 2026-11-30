@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
 import com.gamenight.shared.protocol.RouletteSpin
 import com.gamenight.tv.audio.Clip
+import com.gamenight.design.Neon
+import com.gamenight.design.NeonBackground
 import com.gamenight.updater.UpdateController
 import com.gamenight.updater.UpdateUiState
 import com.gamenight.tv.audio.Sounds
@@ -69,7 +71,7 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
     LaunchedEffect(flash) { if (flash != null) { delay(1_200); flash = null } }
     LaunchedEffect(leadBanner) { if (leadBanner != null) { delay(2_500); leadBanner = null } }
 
-    Box(Modifier.fillMaxSize().background(Palette.Background)) {
+    NeonBackground(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().offset { burnInOffset(step) }) {
             when (val s = ui) {
                 is TvUiState.Waiting -> {
@@ -84,8 +86,8 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                     if (!s.connected) ReconnectOverlay(s.pairCode)
                     updateBadge(updates?.state?.collectAsStateWithLifecycle()?.value)?.let { msg ->
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                            TvText(msg, 22.sp, Palette.Background, FontWeight.Bold, Modifier.padding(20.dp)
-                                .background(Palette.Accent, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
+                            TvText(msg, 22.sp, androidx.compose.ui.graphics.Color.White, FontWeight.Bold, Modifier.padding(20.dp)
+                                .background(Neon.PrimaryGradient, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
                         }
                     }
                 }

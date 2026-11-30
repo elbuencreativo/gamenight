@@ -16,13 +16,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.PlayerView
+import com.gamenight.design.HaloAvatar
+import com.gamenight.design.OutfitFamily
 
 @Composable
-fun PlayerAvatar(p: PlayerView, size: Dp = 48.dp) {
-    Box(Modifier.size(size).background(Color(p.color), CircleShape), contentAlignment = Alignment.Center) {
-        BasicText(p.emoji, style = TextStyle(fontSize = (size.value * 0.5f).sp))
-    }
-}
+fun PlayerAvatar(p: PlayerView, size: Dp = 48.dp) = HaloAvatar(p.color, p.emoji, size)
 
 @Composable
 fun TvText(
@@ -31,4 +29,4 @@ fun TvText(
     color: Color = Palette.Text,
     weight: FontWeight = FontWeight.Normal,
     modifier: Modifier = Modifier,
-) = BasicText(text, modifier, style = TextStyle(color = color, fontSize = size, fontWeight = weight), maxLines = 1)
+) = BasicText(text, modifier, style = TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = OutfitFamily), maxLines = 1)

@@ -31,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.PlacementView
+import com.gamenight.design.GradientText
+import com.gamenight.design.Neon
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import com.gamenight.shared.protocol.TvScreen
 import kotlinx.coroutines.delay
 
@@ -55,14 +59,14 @@ fun PodiumScreen(s: TvScreen.Podium) {
     val order = listOf(2, 1, 3).mapNotNull { pl -> byPlace[pl]?.let { pl to it } }
     Box(Modifier.fillMaxSize()) {
         if (stage >= 3) Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Brush.radialGradient(listOf(Palette.Accent.copy(alpha = 0.35f), Color.Transparent),
+            drawCircle(Brush.radialGradient(listOf(Neon.Gold.copy(alpha = 0.35f), Neon.Magenta.copy(alpha = 0.12f), Color.Transparent),
                 center = center.copy(y = size.height * 0.55f), radius = size.minDimension * 0.55f), radius = size.minDimension * 0.55f,
                 center = center.copy(y = size.height * 0.55f))
         }
         Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             TvText("🏁 ${s.gameName}", 36.sp, Palette.TextMuted)
             Spacer(Modifier.height(8.dp))
-            TvText(if (stage == 2) "Y el ganador es…" else " ", 40.sp, Palette.Accent, FontWeight.Bold)
+            if (stage == 2) GradientText("Y el ganador es…", 44.sp) else TvText(" ", 44.sp)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
                 order.forEach { (place, players) ->
@@ -71,7 +75,7 @@ fun PodiumScreen(s: TvScreen.Podium) {
                 }
             }
         }
-        if (stage >= 3) Confetti(s.placements.take(3).map { Color(it.player.color) } + listOf(Palette.Accent, Palette.Secondary))
+        if (stage >= 3) Confetti(s.placements.take(3).map { Color(it.player.color) } + listOf(Neon.Magenta, Neon.Cyan, Neon.Gold))
     }
 }
 
@@ -89,12 +93,14 @@ private fun PodiumBlock(place: Int, players: List<PlacementView>, visible: Boole
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) }) {
             players.forEach { p ->
                 PlayerAvatar(p.player, if (place == 1) 84.dp else 60.dp)
-                TvText(p.player.name, if (place == 1) 38.sp else 28.sp, weight = FontWeight.Bold)
+                if (place == 1) GradientText(p.player.name, 40.sp, brush = Neon.PodiumGradient) else TvText(p.player.name, 28.sp, weight = FontWeight.Bold)
                 TvText("${p.total} pts", 24.sp, Palette.TextMuted)
             }
         }
+        val blockShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
         Box(Modifier.width(210.dp).height(((BlockHeight[place] ?: 60) * rise.value).dp)
-            .background(if (place == 1) Palette.Accent else Palette.SurfaceHigh, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+            .then(if (place == 1) Modifier.shadow(28.dp, blockShape, ambientColor = Neon.Gold, spotColor = Neon.Gold).background(Neon.PodiumGradient, blockShape)
+                  else Modifier.background(Palette.SurfaceHigh, blockShape).border(1.dp, Neon.GlassLine, blockShape)),
             contentAlignment = Alignment.Center) {
             if (rise.value > 0.6f) TvText(Medal[place] ?: "$place", 48.sp)
         }

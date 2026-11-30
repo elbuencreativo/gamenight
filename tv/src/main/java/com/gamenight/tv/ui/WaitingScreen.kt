@@ -21,18 +21,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.parsePairUri
+import com.gamenight.design.GradientText
+import com.gamenight.design.OutfitFamily
 import com.gamenight.tv.server.TvUiState
 
 @Composable
 fun WaitingScreen(state: TvUiState.Waiting, updateLine: String = "") {
     val qr = remember(state.pairUri) { qrBitmap(state.pairUri) }
-    Row(Modifier.fillMaxSize().background(Palette.Background).padding(64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxSize().padding(64.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            BasicText("🎲 GameNight", style = TextStyle(color = Palette.Accent, fontSize = 56.sp, fontWeight = FontWeight.Bold))
+            GradientText("GameNight", 64.sp)
             BasicText(state.message ?: "Abre GameNight en tu celular", style = TextStyle(color = Palette.Text, fontSize = 32.sp))
             if (state.message == null) {
                 BasicText("Escanea el código o escribe este número:", style = TextStyle(color = Palette.TextMuted, fontSize = 24.sp))
-                BasicText(state.code.toCharArray().joinToString(" "), style = TextStyle(color = Palette.Text, fontSize = 72.sp, fontWeight = FontWeight.Bold))
+                BasicText(state.code.toCharArray().joinToString(" "), style = TextStyle(color = Palette.Text, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, fontFamily = OutfitFamily))
                 parsePairUri(state.pairUri)?.let { BasicText("IP de esta TV: ${it.host}", style = TextStyle(color = Palette.TextMuted, fontSize = 24.sp)) }
             }
             if (updateLine.isNotEmpty()) BasicText(updateLine, style = TextStyle(color = Palette.Accent, fontSize = 24.sp))
@@ -46,7 +48,7 @@ fun WaitingScreen(state: TvUiState.Waiting, updateLine: String = "") {
 
 @Composable
 fun ConfirmScreen(state: TvUiState.Confirming) {
-    Column(Modifier.fillMaxSize().background(Palette.Background).padding(64.dp), verticalArrangement = Arrangement.Center,
+    Column(Modifier.fillMaxSize().padding(64.dp), verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally) {
         BasicText("¿Cambiar de celular?", style = TextStyle(color = Palette.Text, fontSize = 48.sp, fontWeight = FontWeight.Bold))
         Spacer(Modifier.size(16.dp))

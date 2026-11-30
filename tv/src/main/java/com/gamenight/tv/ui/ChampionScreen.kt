@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.TvScreen
+import com.gamenight.design.GradientText
+import com.gamenight.design.Neon
 
 fun durationLabel(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
 
@@ -42,7 +44,7 @@ fun ChampionScreen(s: TvScreen.Champion) {
                 champs.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlayerAvatar(c.player, 64.dp); Spacer(Modifier.width(12.dp))
-                        TvText(c.player.name, 52.sp, Palette.Accent, FontWeight.Bold)
+                        GradientText(c.player.name, 56.sp)
                     }
                 }
                 TvText("${s.matchCount} ${if (s.matchCount == 1) "partida" else "partidas"} · ${durationLabel(s.durationMinutes)}", 26.sp, Palette.TextMuted)
@@ -59,6 +61,6 @@ fun ChampionScreen(s: TvScreen.Champion) {
                 }
             }
         }
-        if (champs.isNotEmpty()) Confetti(champs.map { Color(it.player.color) } + listOf(Palette.Accent, Palette.Secondary, Palette.Text))
+        if (champs.isNotEmpty()) Confetti(champs.map { Color(it.player.color) } + listOf(Neon.Magenta, Neon.Cyan, Neon.Gold))
     }
 }

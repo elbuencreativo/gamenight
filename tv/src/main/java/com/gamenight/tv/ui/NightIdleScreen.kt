@@ -18,11 +18,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.TvScreen
+import com.gamenight.design.GlassCard
+import com.gamenight.design.GradientText
 
 @Composable
 fun NightIdleScreen(s: TvScreen.NightIdle) {
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
-        TvText("🎲 ${s.title}", 40.sp, Palette.Accent, FontWeight.Bold)
+        GradientText(s.title, 44.sp)
         TvText(s.lastMatch?.let { "Última partida: $it" } ?: "Elige el primer juego en el celular", 24.sp, Palette.TextMuted)
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -32,9 +34,8 @@ fun NightIdleScreen(s: TvScreen.NightIdle) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             s.standings.take(6).forEach { st ->
-                Row(
-                    Modifier.fillMaxWidth().background(if (st.rank == 1 && st.wins > 0) Palette.SurfaceHigh else Palette.Surface, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                GlassCard(Modifier.fillMaxWidth(), glow = st.rank == 1 && st.wins > 0) { Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TvText("${st.rank}", 28.sp, Palette.TextMuted, modifier = Modifier.width(40.dp))
@@ -43,7 +44,7 @@ fun NightIdleScreen(s: TvScreen.NightIdle) {
                     TvText(st.player.name, 28.sp, modifier = Modifier.weight(1f))
                     TvText("${st.wins}", 32.sp, Palette.Accent, FontWeight.Bold, Modifier.width(150.dp))
                     TvText("${st.podiums}", 28.sp, modifier = Modifier.width(110.dp))
-                }
+                } }
             }
             if (s.standings.size > 6) TvText("y ${s.standings.size - 6} más…", 24.sp, Palette.TextMuted)
         }

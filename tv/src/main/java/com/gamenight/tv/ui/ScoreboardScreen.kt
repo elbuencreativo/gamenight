@@ -40,6 +40,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.shared.model.WinRule
+import com.gamenight.design.GlassCard
+import com.gamenight.design.GradientText
+import com.gamenight.design.Neon
+import com.gamenight.design.deltaColor
+import androidx.compose.ui.draw.shadow
 import com.gamenight.shared.protocol.ScoreRow
 import com.gamenight.shared.protocol.TvScreen
 import kotlinx.coroutines.launch
@@ -47,15 +52,15 @@ import kotlinx.coroutines.launch
 /** Último cambio de puntos; [nonce] distingue dos cambios iguales seguidos. */
 data class ScoreFlash(val playerId: String, val delta: Int, val nonce: Long)
 
-private val Gain = Color(0xFF3DDC84)
-private val Loss = Color(0xFFFF5C5C)
+private val Gain = Neon.Gain
+private val Loss = Neon.Loss
 
 @Composable
 fun ScoreboardScreen(s: TvScreen.Scoreboard, flash: ScoreFlash?, leadBanner: String?) {
     val cols = columnsFor(s.rows.size)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 28.dp)) {
-            TvText("${s.gameEmoji} ${s.gameName}", 36.sp, Palette.Accent, FontWeight.Bold)
+            GradientText("${s.gameEmoji} ${s.gameName}", 40.sp)
             val leader = s.rows.firstOrNull()
             val toWin = leader?.let { pointsToWin(it.total, s.target, s.winRule == WinRule.HIGHEST) }
             TvText(
@@ -75,8 +80,9 @@ fun ScoreboardScreen(s: TvScreen.Scoreboard, flash: ScoreFlash?, leadBanner: Str
         }
         AnimatedVisibility(leadBanner != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
             enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-            TvText("👑 " + leadBanner.orEmpty(), 38.sp, Palette.Background, FontWeight.Bold,
-                Modifier.background(Palette.Accent, RoundedCornerShape(40.dp)).padding(horizontal = 36.dp, vertical = 14.dp))
+            TvText("👑 " + leadBanner.orEmpty(), 38.sp, Color.White, FontWeight.ExtraBold,
+                Modifier.shadow(18.dp, RoundedCornerShape(40.dp), ambientColor = Neon.Magenta, spotColor = Neon.Magenta)
+                    .background(Neon.PrimaryGradient, RoundedCornerShape(40.dp)).padding(horizontal = 36.dp, vertical = 14.dp))
         }
     }
 }
@@ -95,20 +101,20 @@ private fun ScoreRowView(row: ScoreRow, flash: ScoreFlash?, modifier: Modifier) 
         if (f.delta < 0) shake.animateTo(0f, keyframes { durationMillis = 420; -14f at 60; 14f at 140; -10f at 220; 8f at 300; 0f at 420 })
     }
     val tint by animateColorAsState(
-        when { flash == null -> if (first) Palette.SurfaceHigh else Palette.Surface; flash.delta >= 0 -> Gain.copy(alpha = 0.45f); else -> Loss.copy(alpha = 0.45f) },
+        when { flash == null -> Neon.Glass; flash.delta >= 0 -> Gain.copy(alpha = 0.35f); else -> Loss.copy(alpha = 0.35f) },
         tween(if (flash == null) 600 else 120), label = "tint",
     )
     Box(modifier.offset { IntOffset(shake.value.dp.roundToPx(), 0) }) {
-        Row(
-            Modifier.background(tint, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 4.dp),
+        GlassCard(glow = first && row.total != 0, shape = RoundedCornerShape(18.dp), tint = tint) { Row(
+            Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerAvatar(row.player, 52.dp)
             Spacer(Modifier.width(14.dp))
             TvText((if (first) "👑 " else "") + row.player.name, 28.sp, weight = if (first) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-            TvText("$shown", 64.sp, if (first) Palette.Accent else Palette.Text, FontWeight.Bold,
+            TvText("$shown", 64.sp, if (flash != null) deltaColor(flash.delta) else if (first && row.total != 0) Neon.Cyan else Palette.Text, FontWeight.ExtraBold,
                 Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value })
-        }
+        } }
         // El cambio sube flotando desde el número y se desvanece.
         if (flash != null && rise.value < 1f) {
             val d = flash.delta
