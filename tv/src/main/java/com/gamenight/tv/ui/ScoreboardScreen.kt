@@ -39,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gamenight.shared.model.WinRule
 import com.gamenight.design.GlassCard
 import com.gamenight.design.GradientText
 import com.gamenight.design.Neon
@@ -56,21 +55,11 @@ private val Gain = Neon.Gain
 private val Loss = Neon.Loss
 
 @Composable
-fun ScoreboardScreen(s: TvScreen.Scoreboard, flash: ScoreFlash?, leadBanner: String?) {
+fun CounterScreen(s: TvScreen.Counter, flash: ScoreFlash?, leadBanner: String?) {
     val cols = columnsFor(s.rows.size)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 28.dp)) {
-            GradientText("${s.gameEmoji} ${s.gameName}", 40.sp)
-            val leader = s.rows.firstOrNull()
-            val toWin = leader?.let { pointsToWin(it.total, s.target, s.winRule == WinRule.HIGHEST) }
-            TvText(
-                when {
-                    toWin != null -> "${leader.player.name} está a $toWin ${if (toWin == 1) "punto" else "puntos"} de ganar"
-                    s.winRule == WinRule.LOWEST -> "Gana el puntaje más bajo"
-                    else -> " "
-                },
-                24.sp, Palette.TextMuted,
-            )
+            GradientText("🔢 Contador de puntos", 40.sp)
             Spacer(Modifier.height(16.dp))
             LazyVerticalGrid(GridCells.Fixed(cols), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(s.rows, key = { it.player.id }) { row ->

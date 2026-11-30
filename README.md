@@ -1,6 +1,13 @@
 # GameNight
 
-App para noches de juegos de mesa: el **celular** (Android) lleva el control y la **TV** (Google TV) muestra quién empieza, los puntos en vivo, el podio, el campeón de la noche y lo que suena en Spotify. Funciona solo en la red local, sin cuentas ni nube. No se publica en Play Store: se instala desde [GitHub Releases](https://github.com/elbuencreativo/gamenight/releases/latest) o por ADB, y cada app busca sus propias actualizaciones.
+Caja de herramientas para la mesa de juegos: el **celular** (Android) controla y la **TV** (Google TV, "Teatro") lo muestra en grande. Cuatro herramientas:
+
+- **Contador de puntos:** jugadores con nombre, color y puntaje inicial; +1 +2 +5 +10 +50 y negativos; fin de la partida con podio.
+- **Primer jugador:** tragaperras en la TV.
+- **Tirar dados:** d4–d20 con modificador; los dados ruedan en la TV.
+- **Reloj de turno:** cuenta regresiva fija o aleatoria (15–45 s, sin mostrar los segundos) con tic-tac y buzzer.
+
+Funciona en la red local, sin cuentas ni nube, y no guarda historial. No se publica en Play Store: se instala desde [GitHub Releases](https://github.com/elbuencreativo/gamenight/releases/latest) o por ADB, y cada app busca sus propias actualizaciones.
 
 - Especificación: [docs/SPEC.md](docs/SPEC.md)
 - Plan de implementación: [docs/superpowers/plans/2026-11-29-gamenight-v1.md](docs/superpowers/plans/2026-11-29-gamenight-v1.md)
@@ -53,10 +60,6 @@ adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
 1. Abre GameNight en la TV: muestra un QR y un código de 4 dígitos.
 2. En el celular toca **📺 Sin emparejar** y luego **Escanear QR de la TV**, elige la TV de la lista y escribe el código, o toca **Escribir IP y código de la TV** (la TV muestra su IP debajo del código).
 3. La próxima vez el celular se conecta solo. Si otro celular intenta emparejarse, la TV pregunta "¿Cambiar de celular?" (OK acepta, Atrás rechaza).
-
-## BoardGameGeek
-
-Para buscar juegos al crearlos, registra una aplicación en [boardgamegeek.com/applications](https://boardgamegeek.com/applications) (uso no comercial), copia su token y pégalo en **Ajustes → BoardGameGeek** del celular. Sin token, los juegos se crean a mano.
 
 ## Spotify (solo TV)
 

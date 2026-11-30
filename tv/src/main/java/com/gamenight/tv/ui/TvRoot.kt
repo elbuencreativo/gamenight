@@ -37,7 +37,8 @@ import com.gamenight.tv.spotify.spotifyCardVisible
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
-import com.gamenight.shared.protocol.RouletteSpin
+import com.gamenight.shared.protocol.SlotSpin
+import com.gamenight.shared.protocol.DiceRolled
 import com.gamenight.tv.audio.Clip
 import com.gamenight.design.Neon
 import com.gamenight.design.NeonBackground
@@ -60,21 +61,20 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
     var flash by remember { mutableStateOf<ScoreFlash?>(null) }
     var leadBanner by remember { mutableStateOf<String?>(null) }
     var spin by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    var diceNonce by remember { mutableStateOf<Long?>(null) }
     val screenType = ((ui as? TvUiState.Showing)?.screen)?.let { it::class }
     LaunchedEffect(screenType) {
-        if (screenType != TvScreen.Roulette::class) spin = null
-        when (screenType) {
-            TvScreen.Podium::class -> sounds?.play(Clip.PODIUM, server.settings.value.soundsOn)
-            TvScreen.Champion::class -> sounds?.play(Clip.CHAMPION, server.settings.value.soundsOn)
-            else -> Unit
-        }
+        if (screenType != TvScreen.FirstPlayer::class) spin = null
+        if (screenType != TvScreen.Dice::class) diceNonce = null
+        if (screenType == TvScreen.Podium::class) sounds?.play(Clip.PODIUM, server.settings.value.soundsOn)
     }
     LaunchedEffect(Unit) {
         server.moments.collect { m ->
-            val screen = (server.ui.value as? TvUiState.Showing)?.screen as? TvScreen.Scoreboard
+            val screen = (server.ui.value as? TvUiState.Showing)?.screen as? TvScreen.Counter
             when (m) {
                 is ScoreChanged -> flash = ScoreFlash(m.playerId, m.delta, System.nanoTime())
-                is RouletteSpin -> { spin = m.winnerId to System.nanoTime(); sounds?.play(Clip.SPIN, server.settings.value.soundsOn) }
+                is SlotSpin -> spin = m.winnerId to System.nanoTime()
+                is DiceRolled -> { diceNonce = m.nonce; sounds?.play(Clip.SPIN, server.settings.value.soundsOn) }
                 is LeadChanged -> leadBanner = screen?.rows?.firstOrNull { it.player.id == m.playerId }?.let { "¡${it.player.name} toma el liderato!" }
                 else -> Unit
             }
@@ -104,7 +104,10 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                             WaitingScreen(st, updateLine(u, versionName))
                         }
                         is TvUiState.Confirming -> ConfirmScreen(st)
-                        is TvUiState.Showing -> ScreenFor(st.screen, flash, leadBanner, spin)
+                        is TvUiState.Showing -> {
+                            val set by server.settings.collectAsStateWithLifecycle()
+                            ScreenFor(st.screen, flash, leadBanner, spin, diceNonce, set.timerSounds, sounds)
+                        }
                     }
                 }
             }
@@ -123,31 +126,21 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
             val settings by server.settings.collectAsStateWithLifecycle()
             SpotifyCard(spotify, spotifyCardVisible(ui, settings.showSpotify), Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 21.dp))
         }
-        DimOverlay(ui)
     }
 }
 
 @Composable
-private fun ScreenFor(screen: TvScreen, flash: ScoreFlash?, leadBanner: String?, spin: Pair<String, Long>?) {
+private fun ScreenFor(
+    screen: TvScreen, flash: ScoreFlash?, leadBanner: String?, spin: Pair<String, Long>?, diceNonce: Long?,
+    timerSounds: Boolean, sounds: Sounds?,
+) {
     when (screen) {
-        is TvScreen.NightIdle -> NightIdleScreen(screen)
-        is TvScreen.Scoreboard -> ScoreboardScreen(screen, flash, leadBanner)
-        is TvScreen.Roulette -> RouletteScreen(screen, spin)
+        is TvScreen.Counter -> CounterScreen(screen, flash, leadBanner)
         is TvScreen.Podium -> PodiumScreen(screen)
-        is TvScreen.Champion -> ChampionScreen(screen)
+        is TvScreen.FirstPlayer -> SlotScreen(screen, spin) { sounds?.tick() }
+        is TvScreen.Dice -> DiceScreen(screen, diceNonce)
+        is TvScreen.Timer -> TimerScreen(screen, timerSounds, onTick = { sounds?.tick() }, onBuzzer = { sounds?.play(Clip.BUZZER, true) })
     }
-}
-
-/** Reposo de la noche sin cambios por [DIM_AFTER_MS] → capa negra al 40 %. */
-@Composable
-private fun DimOverlay(ui: TvUiState) {
-    var dim by remember { mutableStateOf(false) }
-    val idle = (ui as? TvUiState.Showing)?.screen as? TvScreen.NightIdle
-    LaunchedEffect(ui) {
-        dim = false
-        if (idle != null) { delay(DIM_AFTER_MS); dim = true }
-    }
-    if (dim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
 }
 
 /** Línea de actualización en la pantalla de espera (OK busca o instala). */
@@ -171,15 +164,15 @@ fun updateBadge(s: UpdateUiState?): String? = when (s) {
     else -> null
 }
 
-/** Clave estable por tipo de pantalla: cambios de puntaje o de conexión no disparan una transición. */
+/** Clave estable por tipo de pantalla: cambios de datos o de conexión no disparan una transición. */
 fun screenKey(ui: TvUiState): String = when (ui) {
     is TvUiState.Waiting -> "waiting"
     is TvUiState.Confirming -> "confirm"
     is TvUiState.Showing -> when (ui.screen) {
-        is TvScreen.NightIdle -> "night_idle"
-        is TvScreen.Roulette -> "roulette"
-        is TvScreen.Scoreboard -> "scoreboard"
+        is TvScreen.Counter -> "counter"
         is TvScreen.Podium -> "podium"
-        is TvScreen.Champion -> "champion"
+        is TvScreen.FirstPlayer -> "first_player"
+        is TvScreen.Dice -> "dice"
+        is TvScreen.Timer -> "timer"
     }
 }

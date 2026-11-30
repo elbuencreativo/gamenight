@@ -1,20 +1,19 @@
 package com.gamenight.tv.ui
 
-import com.gamenight.shared.model.WinRule
 import com.gamenight.shared.protocol.TvScreen
+import com.gamenight.shared.tools.TimerMode
+import com.gamenight.shared.tools.TimerPhase
 import com.gamenight.tv.server.TvUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class TransitionTest {
-    private fun board(total: Int) = TvUiState.Showing(TvScreen.Scoreboard("C", "🎲", emptyList(), total, WinRule.HIGHEST), true)
+    private fun counter(n: Int) = TvUiState.Showing(TvScreen.Counter(emptyList()), n % 2 == 0)
+    private fun timer(ms: Long) = TvUiState.Showing(TvScreen.Timer(TimerMode.FIXED, TimerPhase.RUNNING, ms, 60_000, 1), true)
 
-    @Test fun sameScreenWithNewScores_sameKey() = assertEquals(screenKey(board(1)), screenKey(board(9)))
-    @Test fun disconnectDoesNotRetransition() = assertEquals(screenKey(board(1)), screenKey(board(1).copy(connected = false)))
-    @Test fun rouletteAndScoreboard_differ() =
-        assertNotEquals(screenKey(TvUiState.Showing(TvScreen.Roulette("C", "🎲", emptyList(), emptyList()), true)), screenKey(board(1)))
-    @Test fun waitingAndConfirming_differ() =
-        assertNotEquals(screenKey(TvUiState.Waiting("u", "1234")), screenKey(TvUiState.Confirming("Pixel")))
-    @Test fun waitingWithNewCode_sameKey() = assertEquals(screenKey(TvUiState.Waiting("u", "1234")), screenKey(TvUiState.Waiting("v", "9876")))
+    @Test fun sameToolWithNewData_sameKey() { assertEquals(screenKey(counter(1)), screenKey(counter(2))); assertEquals(screenKey(timer(5)), screenKey(timer(9))) }
+    @Test fun differentTools_differ() =
+        assertNotEquals(screenKey(TvUiState.Showing(TvScreen.Dice(emptyList(), 0), true)), screenKey(timer(1)))
+    @Test fun waitingAndConfirming_differ() = assertNotEquals(screenKey(TvUiState.Waiting("u", "1234")), screenKey(TvUiState.Confirming("Pixel")))
 }

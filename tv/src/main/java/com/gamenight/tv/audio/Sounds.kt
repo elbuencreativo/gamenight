@@ -10,7 +10,7 @@ import android.os.Looper
 import com.gamenight.tv.R
 
 enum class Clip(val res: Int, val ms: Long) {
-    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), CHAMPION(R.raw.champion, 1_400)
+    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), CHAMPION(R.raw.champion, 1_400), TICK(R.raw.tick, 50), BUZZER(R.raw.buzzer, 950)
 }
 
 /**
@@ -23,7 +23,7 @@ class Sounds(context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private val pool = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(attrs).build()
+    private val pool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build()
     private val ids = Clip.entries.associateWith { pool.load(context, it.res, 1) }
     private val handler = Handler(Looper.getMainLooper())
 
@@ -35,6 +35,9 @@ class Sounds(context: Context) {
         pool.play(ids.getValue(clip), 0.8f, 0.8f, 1, 0, 1f)
         handler.postDelayed({ audio.abandonAudioFocusRequest(req) }, clip.ms + 150)
     }
+
+    /** Tic-tac del reloj: suena sobre la música sin pedir foco de audio (no la baja). */
+    fun tick() { pool.play(ids.getValue(Clip.TICK), 0.9f, 0.9f, 2, 0, 1f) }
 
     fun release() = pool.release()
 }

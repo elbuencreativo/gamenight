@@ -64,7 +64,7 @@ fun PodiumScreen(s: TvScreen.Podium) {
                 center = center.copy(y = size.height * 0.55f))
         }
         Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            TvText("🏁 ${s.gameName}", 36.sp, Palette.TextMuted)
+            TvText("🏁 ${s.title}", 36.sp, Palette.TextMuted)
             Spacer(Modifier.height(8.dp))
             if (stage == 2) GradientText("Y el ganador es…", 44.sp) else TvText(" ", 44.sp)
             Spacer(Modifier.weight(1f))

@@ -44,8 +44,11 @@ private const val POLL_MS = 5_000L
 /** La tarjeta solo se ve en el reposo de la noche y el marcador; nunca en la ruleta, el podio ni el campeón. */
 fun spotifyCardVisible(ui: TvUiState, showSpotify: Boolean): Boolean {
     if (!showSpotify) return false
-    val screen = (ui as? TvUiState.Showing)?.screen ?: return false
-    return screen is TvScreen.NightIdle || screen is TvScreen.Scoreboard
+    return when (ui) {
+        is TvUiState.Waiting -> ui.message != null // celular conectado (no en la pantalla de emparejar)
+        is TvUiState.Showing -> ui.screen is TvScreen.Counter || ui.screen is TvScreen.Dice || ui.screen is TvScreen.Timer
+        else -> false
+    }
 }
 
 /**

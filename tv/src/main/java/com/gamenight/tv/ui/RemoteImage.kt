@@ -9,7 +9,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Imágenes remotas pequeñas (carátulas de Spotify, portadas de BGG) con caché en memoria. */
+/** Imágenes remotas pequeñas (carátulas de Spotify) con caché en memoria. */
 object RemoteImages {
     private val cache = LruCache<String, ImageBitmap>(16)
 

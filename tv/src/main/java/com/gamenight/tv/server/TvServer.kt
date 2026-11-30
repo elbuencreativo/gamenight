@@ -16,7 +16,8 @@ import com.gamenight.shared.protocol.PairInfo
 import com.gamenight.shared.protocol.Paired
 import com.gamenight.shared.protocol.RejectReason
 import com.gamenight.shared.protocol.Rejected
-import com.gamenight.shared.protocol.RouletteSpin
+import com.gamenight.shared.protocol.SlotSpin
+import com.gamenight.shared.protocol.DiceRolled
 import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.Settings
 import com.gamenight.shared.protocol.Snapshot
@@ -85,7 +86,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
         _ui.value = when {
             screen != null -> TvUiState.Showing(screen, connected, pairing.code)
             protocolMismatch -> waiting("Actualiza GameNight en el celular y la TV")
-            connected -> waiting("📱 Celular conectado. Inicia una noche en GameNight.")
+            connected -> waiting("📱 Celular conectado · elige una herramienta")
             else -> waiting()
         }
     }
@@ -123,7 +124,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
         when (m) {
             is Snapshot -> { lastScreen = m.screen; refreshUi() }
             is Settings -> _settings.value = m
-            is RouletteSpin, is ScoreChanged, is LeadChanged -> _moments.tryEmit(m)
+            is SlotSpin, is DiceRolled, is ScoreChanged, is LeadChanged -> _moments.tryEmit(m)
             else -> Unit
         }
     }
