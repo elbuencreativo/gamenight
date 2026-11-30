@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.design.Neon
+import com.gamenight.design.BrandRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.sp
 import com.gamenight.design.NeonBackground
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
@@ -83,7 +86,14 @@ fun Page(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(title) },
+                    // Marca GameNight pequeña en todas las pantallas y el título debajo.
+                    title = {
+                        Column {
+                            BrandRow(if (title.isEmpty()) 16.sp else 12.sp, color = if (title.isEmpty()) Neon.Text else Neon.Muted)
+                            if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleLarge, color = Neon.Text)
+                        }
+                    },
+                    expandedHeight = if (title.isEmpty()) 64.dp else 80.dp,
                     navigationIcon = {
                         if (nav.canGoBack) IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") }
                     },

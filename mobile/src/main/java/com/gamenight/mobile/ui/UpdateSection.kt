@@ -2,9 +2,8 @@ package com.gamenight.mobile.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,10 +34,9 @@ fun UpdateSection(updates: UpdateController) {
             },
         )
         when (s) {
-            is UpdateUiState.Available, is UpdateUiState.NeedsPermission ->
-                Button(onClick = updates::install, modifier = Modifier.fillMaxWidth()) { Text("Instalar") }
+            is UpdateUiState.Available, is UpdateUiState.NeedsPermission -> TextButton(onClick = updates::install) { Text("Instalar") }
             UpdateUiState.Checking, is UpdateUiState.Downloading, is UpdateUiState.Installing -> Unit
-            else -> OutlinedButton(onClick = updates::check, modifier = Modifier.fillMaxWidth()) { Text("Buscar actualización") }
+            else -> TextButton(onClick = updates::check) { Text("Buscar actualización") }
         }
     }
 }

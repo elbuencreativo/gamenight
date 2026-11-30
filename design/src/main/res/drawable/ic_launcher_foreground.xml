@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono GameNight (opción B): silueta de d20 con facetas champán y un punto de luz cian. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,24L80,39L80,69L54,84L28,69L28,39Z" android:fillColor="#0FE8C987"
+        android:strokeWidth="2.2" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="28" android:startY="24" android:endX="80" android:endY="84">
+                <item android:offset="0" android:color="#FFF7E3B0" />
+                <item android:offset="0.5" android:color="#FFE8C987" />
+                <item android:offset="1" android:color="#FFB8924F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,38L68,62L40,62Z" android:fillColor="#1AE8C987" android:strokeColor="#FFE8C987"
+        android:strokeWidth="1.2" android:strokeLineJoin="round" />
+    <path android:pathData="M54,24L54,38M80,69L68,62M28,69L40,62M28,39L40,62M80,39L68,62M54,84L40,62M54,84L68,62"
+        android:strokeColor="#73E8C987" android:strokeWidth="1" />
+    <path android:pathData="M54,53.5m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" android:fillColor="#FF3EE0FF" />
+</vector>

@@ -35,7 +35,7 @@ fun DiceScreen(s: TvScreen.Dice, rollNonce: Long?) {
     var showTotal by remember { mutableStateOf(rollNonce == null) }
     LaunchedEffect(rollNonce) { if (rollNonce != null) showTotal = false }
     Box(Modifier.fillMaxSize()) {
-        TvText("TIRAR DADOS", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 28.dp))
+        TvText("TIRAR DADOS", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 64.dp))
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             val sides = roll?.results?.map { it.kind.sides } ?: s.pool.map { it.sides }
             if (sides.isEmpty()) { TvText("Arma tu grupo de dados en el celular", 32.sp, Palette.TextMuted); return@Column }

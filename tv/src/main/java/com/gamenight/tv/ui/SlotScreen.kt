@@ -37,7 +37,7 @@ fun SlotScreen(s: TvScreen.FirstPlayer, spin: Pair<String, Long>?, onTick: () ->
     val winner = s.players.firstOrNull { it.id == revealed }
     Box(Modifier.fillMaxSize()) {
         SoftSpotlight(Modifier.fillMaxSize(), winner != null)
-        TvText("PRIMER JUGADOR", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 28.dp))
+        TvText("PRIMER JUGADOR", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 64.dp))
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             SlotMachine(
                 s.players.map { SlotEntry(it.id, it.name, it.color) }, spin, if (spin == null) s.winnerId else null,

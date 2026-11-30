@@ -1,5 +1,7 @@
 # GameNight
 
+![GameNight](branding/gamenight-banner.png)
+
 Caja de herramientas para la mesa de juegos: el **celular** (Android) controla y la **TV** (Google TV, "Teatro") lo muestra en grande. Cuatro herramientas:
 
 - **Contador de puntos:** jugadores con nombre, color y puntaje inicial; +1 +2 +5 +10 +50 y negativos; fin de la partida con podio.
@@ -21,6 +23,10 @@ Funciona en la red local, sin cuentas ni nube, y no guarda historial. No se publ
 | `design` | Sistema de diseño "Neón": colores, letra Outfit (OFL, ver `design/OFL.txt`), componentes de vidrio y neón y tiempos de animación; lo usan las dos apps |
 | `updater` | Buscar, descargar (con verificación SHA-256) e instalar actualizaciones desde GitHub Releases; lo usan las dos apps |
 | `tv` | App de Google TV (`com.gamenight.tv`): servidor WebSocket (puerto 47800), pantallas, sonidos, tarjeta de Spotify |
+
+## Marca
+
+Ícono: un d20 en línea champán con un punto de luz cian (`design/src/main/res/drawable/ic_launcher_*.xml`, ícono adaptativo compartido por las dos apps). Banner de la TV y PNG de marca: `swift tools/brand/make_assets.swift .`
 
 ## Compilar y probar
 

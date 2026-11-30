@@ -58,7 +58,7 @@ private val Loss = Neon.Loss
 fun CounterScreen(s: TvScreen.Counter, flash: ScoreFlash?, leadBanner: String?) {
     val cols = columnsFor(s.rows.size)
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 28.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 62.dp, bottom = 24.dp)) {
             GradientText("🔢 Contador de puntos", 40.sp)
             Spacer(Modifier.height(16.dp))
             LazyVerticalGrid(GridCells.Fixed(cols), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -41,6 +41,7 @@ import com.gamenight.shared.protocol.SlotSpin
 import com.gamenight.shared.protocol.DiceRolled
 import com.gamenight.tv.audio.Clip
 import com.gamenight.design.Neon
+import com.gamenight.design.BrandRow
 import com.gamenight.design.NeonBackground
 import com.gamenight.updater.UpdateController
 import com.gamenight.updater.UpdateUiState
@@ -101,7 +102,7 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                     when (st) {
                         is TvUiState.Waiting -> {
                             val u = updates?.state?.collectAsStateWithLifecycle()?.value
-                            WaitingScreen(st, updateLine(u, versionName))
+                            WaitingScreen(st, updateLine(u, versionName), versionName)
                         }
                         is TvUiState.Confirming -> ConfirmScreen(st)
                         is TvUiState.Showing -> {
@@ -111,6 +112,8 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                     }
                 }
             }
+            // Marca GameNight en todas las pantallas (fuera de la transición).
+            BrandRow(14.sp, Modifier.padding(start = 34.dp, top = 24.dp))
             // Fuera de la transición: avisos que no deben animarse con la pantalla.
             (ui as? TvUiState.Showing)?.let { s ->
                 if (!s.connected) ReconnectOverlay(s.pairCode)
@@ -146,7 +149,7 @@ private fun ScreenFor(
 /** Línea de actualización en la pantalla de espera (OK busca o instala). */
 fun updateLine(s: UpdateUiState?, versionName: String): String = when (s) {
     null -> ""
-    UpdateUiState.Idle, UpdateUiState.UpToDate -> "Versión $versionName · OK: buscar actualización"
+    UpdateUiState.Idle, UpdateUiState.UpToDate -> "OK en el control · buscar actualización"
     UpdateUiState.Checking -> "Buscando actualización…"
     is UpdateUiState.Available -> "⬆️ Nueva versión ${s.info.versionName} · OK para instalar"
     is UpdateUiState.NeedsPermission -> "Permite instalar apps desde GameNight y pulsa OK otra vez"
