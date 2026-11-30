@@ -43,6 +43,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.mobile.data.AppSettings
+import com.gamenight.design.GlassCard
+import com.gamenight.design.Neon
+import com.gamenight.design.NeonPrimaryButton
+import androidx.compose.foundation.border
 import com.gamenight.mobile.domain.AppState
 import com.gamenight.mobile.domain.NightController
 import com.gamenight.mobile.domain.totals
@@ -79,7 +83,7 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
     val last = state.events.lastOrNull()
 
     Page("${m.gameEmoji} ${m.gameName}", nav, bottomBar = {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = Neon.Bg0.copy(alpha = 0.92f)) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -91,7 +95,7 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { confirmCancel = true }, Modifier.weight(1f)) { Text("Cancelar partida") }
-                    Button(onClick = { confirmFinish = true }, Modifier.weight(1f)) { Text("Fin de la partida") }
+                    NeonPrimaryButton("Fin de la partida", { confirmFinish = true }, Modifier.weight(1f), height = 44.dp)
                 }
             }
         }
@@ -99,19 +103,20 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
         LazyColumn(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(order, key = { it.playerId }) { pl ->
                 val p = state.players[pl.playerId] ?: return@items
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.animateItem()) {
+                GlassCard(Modifier.animateItem(), glow = pl.place == 1 && pl.total != 0) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PlayerAvatar(p.color, p.emoji, 40.dp)
                             Text(p.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text("${pl.total}", fontSize = 40.sp, fontWeight = FontWeight.Bold,
+                            Text("${pl.total}", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold,
+                                color = if (pl.place == 1 && pl.total != 0) Neon.Cyan else Neon.Text,
                                 modifier = Modifier.clickable { keypadFor = p }.padding(horizontal = 8.dp))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            m.rules.buttons.forEach { b -> ScoreButton(b, Color(p.color), Modifier.weight(1f)) { add(p.id, b) } }
+                            m.rules.buttons.forEach { b -> ScoreButton(b, Neon.Gain, Modifier.weight(1f)) { add(p.id, b) } }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            m.rules.buttons.forEach { b -> ScoreButton(-b, Color(0xFFFF6B6B), Modifier.weight(1f)) { add(p.id, -b) } }
+                            m.rules.buttons.forEach { b -> ScoreButton(-b, Neon.Loss, Modifier.weight(1f)) { add(p.id, -b) } }
                         }
                     }
                 }
@@ -152,10 +157,11 @@ fun ScoreboardScreen(c: NightController, state: AppState, settings: AppSettings,
 private fun ScoreButton(value: Int, color: Color, modifier: Modifier, onPress: () -> Unit) {
     Box(
         modifier.height(48.dp).widthIn(min = 56.dp)
-            .background(color.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
             .clickable(onClick = onPress),
         contentAlignment = Alignment.Center,
-    ) { Text(signed(value), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(signed(value), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = color) }
 }
 
 @Composable

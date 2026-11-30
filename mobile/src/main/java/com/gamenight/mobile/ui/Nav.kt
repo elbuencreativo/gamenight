@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.gamenight.design.NeonBackground
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
@@ -86,7 +88,7 @@ fun Page(
     fab: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
+    NeonBackground(Modifier.fillMaxSize()) { Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
@@ -94,14 +96,14 @@ fun Page(
                     if (nav.canGoBack) IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") }
                 },
                 actions = { actions() },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
         bottomBar = bottomBar,
         floatingActionButton = fab,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         content = content,
-    )
+    ) }
 }
 
 /** Columna con margen estándar para el contenido de una [Page]. */

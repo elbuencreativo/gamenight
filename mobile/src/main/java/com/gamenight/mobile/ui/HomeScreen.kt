@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.mobile.GameNightApp
+import com.gamenight.design.GradientText
+import com.gamenight.design.NeonPrimaryButton
+import androidx.compose.ui.unit.sp
 import com.gamenight.mobile.domain.AppState
 import com.gamenight.mobile.link.LinkStatus
 import com.gamenight.updater.UpdateUiState
@@ -28,10 +31,11 @@ import com.gamenight.updater.UpdateUiState
 @Composable
 fun HomeScreen(app: GameNightApp, state: AppState, nav: Nav) {
     val link by app.tvLink.status.collectAsStateWithLifecycle()
-    Page("GameNight", nav, actions = {
+    Page("", nav, actions = {
         IconButton(onClick = { nav.go(Route.Settings) }) { Icon(Icons.Filled.Settings, "Ajustes") }
     }) { pad ->
         PageColumn(pad) {
+            GradientText("GameNight", 40.sp)
             AssistChip(onClick = { nav.go(Route.Pair) }, label = { Text(linkLabel(link)) })
             val update by app.updates.state.collectAsStateWithLifecycle()
             (update as? UpdateUiState.Available)?.let {
@@ -41,9 +45,9 @@ fun HomeScreen(app: GameNightApp, state: AppState, nav: Nav) {
             val night = state.night
             if (night != null) {
                 Text(night.title, style = MaterialTheme.typography.titleLarge)
-                Button(onClick = { nav.go(routeForState(state)) }, Modifier.fillMaxWidth().height(56.dp)) { Text("Continuar noche") }
+                NeonPrimaryButton("Continuar noche", { nav.go(routeForState(state)) }, Modifier.fillMaxWidth())
             } else {
-                Button(onClick = { nav.go(Route.NewNight) }, Modifier.fillMaxWidth().height(56.dp)) { Text("Nueva noche") }
+                NeonPrimaryButton("Nueva noche", { nav.go(Route.NewNight) }, Modifier.fillMaxWidth())
                 FilledTonalButton(onClick = { nav.go(Route.QuickMatch) }, Modifier.fillMaxWidth()) { Text("Partida rápida") }
             }
             Spacer(Modifier.height(16.dp))
