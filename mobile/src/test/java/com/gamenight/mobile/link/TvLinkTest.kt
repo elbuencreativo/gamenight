@@ -43,8 +43,8 @@ private class FakeTransport(var failFirst: Int = 0) : Transport {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TvLinkTest {
-    private val idle = TvScreen.NightIdle("A", emptyList(), null)
-    private val idleB = TvScreen.NightIdle("B", emptyList(), null)
+    private val idle = TvScreen.Dice(emptyList(), 0)
+    private val idleB = TvScreen.Dice(emptyList(), 1)
     private val delays = mutableListOf<Long>()
 
     private fun TestScope.link(t: FakeTransport) = TvLink(t, backgroundScope, delayFn = { delays += it }, phoneName = "Pixel")

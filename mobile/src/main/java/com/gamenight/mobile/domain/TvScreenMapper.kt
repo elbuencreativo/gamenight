@@ -1,39 +1,32 @@
 package com.gamenight.mobile.domain
 
-import com.gamenight.shared.model.MatchStatus
-import com.gamenight.shared.model.Player
+import com.gamenight.shared.model.WinRule
 import com.gamenight.shared.protocol.PlacementView
 import com.gamenight.shared.protocol.PlayerView
 import com.gamenight.shared.protocol.ScoreRow
-import com.gamenight.shared.protocol.StandingView
 import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.rules.placements
 
-private fun Player.view() = PlayerView(id, name, color, emoji)
-private fun AppState.view(id: String) = players[id]?.view() ?: PlayerView(id, "?", 0xFF888888, "❔")
-private fun AppState.standingViews() = standings().map { StandingView(view(it.playerId), it.wins, it.podiums, it.rank) }
+private fun CounterPlayer.view() = PlayerView(id, name, color)
 
-/** Lo que la TV debe mostrar para este estado; null = sin noche abierta (la TV queda en su pantalla de espera). */
-fun toTvScreen(state: AppState): TvScreen? {
-    val night = state.night ?: return null
-    val finished = state.matches.filter { it.id in state.results }
-    val current = state.current
-    return when {
-        state.showChampion -> TvScreen.Champion(
-            night.title, state.standingViews(), finished.size,
-            (((night.endedAt ?: night.startedAt) - night.startedAt) / 60_000L).toInt(),
-        )
-        state.lastPodium != null -> TvScreen.Podium(
-            finished.lastOrNull()?.gameName.orEmpty(),
-            state.lastPodium.map { PlacementView(state.view(it.playerId), it.place, it.total) },
-        )
-        current?.status == MatchStatus.SETUP && state.draw != null ->
-            TvScreen.Roulette(current.gameName, current.gameEmoji, current.playerIds.map { state.view(it) }, state.draw.excluded, state.pendingStarterId, current.gameImageUrl)
-        current?.status == MatchStatus.PLAYING -> TvScreen.Scoreboard(
-            current.gameName, current.gameEmoji,
-            placements(state.totals(), current.rules.winRule).map { ScoreRow(state.view(it.playerId), it.total, it.place) },
-            current.rules.targetScore, current.rules.winRule,
-        )
-        else -> TvScreen.NightIdle(night.title, state.standingViews(), finished.lastOrNull()?.gameName)
+/** Lo que la TV debe mostrar; null = sin herramienta abierta o contador sin configurar. */
+fun toTvScreen(state: ToolsState, now: Long): TvScreen? = when (state.active) {
+    null -> null
+    Tool.COUNTER -> {
+        val c = state.counter
+        val byId = c.players.associateBy { it.id }
+        val podium = c.podium
+        when {
+            podium != null -> TvScreen.Podium("Contador de puntos",
+                podium.mapNotNull { p -> byId[p.playerId]?.let { PlacementView(it.view(), p.place, p.total) } })
+            c.started -> TvScreen.Counter(placements(c.players.associate { it.id to it.score }, WinRule.HIGHEST)
+                .mapNotNull { p -> byId[p.playerId]?.let { ScoreRow(it.view(), p.total, p.place) } })
+            else -> null
+        }
     }
+    Tool.FIRST_PLAYER -> state.first.takeIf { it.players.isNotEmpty() }?.let { f ->
+        TvScreen.FirstPlayer(f.players.map { PlayerView(it.id, it.name, it.color) }, f.winnerId)
+    }
+    Tool.DICE -> TvScreen.Dice(state.dice.pool, state.dice.modifier, state.dice.roll)
+    Tool.TIMER -> state.timer.let { t -> TvScreen.Timer(t.mode, t.phase, t.remainingAt(now), t.totalMs, t.turn) }
 }
