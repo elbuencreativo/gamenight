@@ -18,8 +18,3 @@ private val Offsets = listOf(
 fun burnInOffset(step: Int): IntOffset = Offsets[Math.floorMod(step, Offsets.size)]
 
 const val BURN_IN_STEP_MS = 3 * 60_000L
-const val DIM_AFTER_MS = 10 * 60_000L
-
-/** "A N puntos de ganar" para el líder; solo con meta y cuando gana el más alto. */
-fun pointsToWin(total: Int, target: Int?, highest: Boolean): Int? =
-    if (target == null || !highest || total >= target) null else target - total

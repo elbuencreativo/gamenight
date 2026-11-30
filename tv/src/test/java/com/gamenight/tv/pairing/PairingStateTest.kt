@@ -37,3 +37,25 @@ class PairingStateTest {
         assertNotEquals(oldToken, s.pairToken)
     }
 }
+
+class PairingLockoutTest {
+    private var now = 0L
+    private fun state() = PairingState(null, clock = { now })
+    private fun wrong(s: PairingState) = s.verify(Auth(PROTOCOL_VERSION, "x", null, "0000".takeIf { s.code != "0000" } ?: "1111", null))
+
+    @Test fun fiveFailures_rotateCodeAndLockFor30s() {
+        val s = state(); val first = s.code
+        repeat(5) { wrong(s) }
+        assertNotEquals(first, s.code)
+        val good = s.code
+        assertEquals(AuthResult.Rejected(RejectReason.BAD_CREDENTIALS), s.verify(Auth(PROTOCOL_VERSION, "x", null, good, null)))
+        now += 30_001
+        assertIs<AuthResult.Accepted>(s.verify(Auth(PROTOCOL_VERSION, "x", null, good, null)))
+    }
+
+    @Test fun knownDevice_notAffectedByLockout() {
+        val s = PairingState("dev1", clock = { now })
+        repeat(6) { s.verify(Auth(PROTOCOL_VERSION, "x", null, "9999".takeIf { s.code != "9999" } ?: "8888", null)) }
+        assertEquals(AuthResult.Accepted("dev1"), s.verify(Auth(PROTOCOL_VERSION, "x", null, null, "dev1")))
+    }
+}

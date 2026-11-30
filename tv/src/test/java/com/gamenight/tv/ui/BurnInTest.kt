@@ -14,10 +14,4 @@ class BurnInTest {
         assertEquals(8, (0 until 8).map(::burnInOffset).toSet().size)
     }
 
-    @Test fun pointsToWin_onlyForHighestWithTarget() {
-        assertEquals(3, pointsToWin(7, 10, highest = true))
-        assertEquals(null, pointsToWin(7, null, highest = true))
-        assertEquals(null, pointsToWin(7, 10, highest = false))
-        assertEquals(null, pointsToWin(12, 10, highest = true))
-    }
 }

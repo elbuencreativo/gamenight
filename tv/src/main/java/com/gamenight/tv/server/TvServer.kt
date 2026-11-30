@@ -39,7 +39,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import org.java_websocket.WebSocket
+import org.java_websocket.drafts.Draft_6455
+import org.java_websocket.extensions.IExtension
+import org.java_websocket.protocols.IProtocol
+import org.java_websocket.protocols.Protocol
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
 
@@ -53,6 +58,8 @@ sealed interface TvUiState {
 private val Context.tvStore by preferencesDataStore("tv")
 private val DEVICE_TOKEN = stringPreferencesKey("device_token")
 private const val TAG = "GameNightTv"
+private const val MAX_FRAME_BYTES = 256 * 1024
+private const val AUTH_TIMEOUT_MS = 10_000L
 
 /** Servidor WebSocket de la TV: un solo celular controla; la TV dibuja lo último que recibió. */
 class TvServer(private val context: Context, private val scope: CoroutineScope) {
@@ -93,8 +100,13 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
 
     fun start() {
         if (server != null) return
-        val s = object : WebSocketServer(InetSocketAddress(DEFAULT_PORT)) {
-            override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {}
+        // Mensajes de 256 KB como máximo (una pantalla pesa unos pocos KB).
+        val draft = Draft_6455(emptyList<IExtension>(), listOf<IProtocol>(Protocol("")), MAX_FRAME_BYTES)
+        val s = object : WebSocketServer(InetSocketAddress(DEFAULT_PORT), listOf(draft)) {
+            override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
+                // Quien no se identifica en 10 s se desconecta (no ocupa la TV).
+                scope.launch { delay(AUTH_TIMEOUT_MS); if (conn != active && conn != pending) runCatching { conn.close() } }
+            }
             override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) = onClosed(conn)
             override fun onMessage(conn: WebSocket, message: String) = onText(conn, message)
             override fun onError(conn: WebSocket?, ex: Exception) { Log.w(TAG, "websocket", ex) }

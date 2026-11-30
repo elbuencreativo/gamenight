@@ -13,18 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Colores de jugador (ARGB). */
-val PlayerColors: List<Long> = listOf(
-    0xFFE5484D, 0xFFF76B15, 0xFFFFC53D, 0xFF46A758, 0xFF12A594,
-    0xFF0090FF, 0xFF3E63DD, 0xFF8E4EC6, 0xFFD6409F, 0xFF8D8D86,
-)
-
-val PlayerEmojis: List<String> = listOf(
-    "🦊", "🐻", "🐙", "🐸", "🦁", "🐼", "🐧", "🦄", "🐝", "🐢", "🦖", "🐳", "🦉", "🐯", "🐨", "🐵",
-)
-
-val GameEmojis: List<String> = listOf("🎲", "🃏", "♟️", "🏝️", "🚂", "🧩", "🏰", "🐉", "🌍", "🎯", "🏆", "🔮")
-
 private val Scheme = darkColorScheme(
     primary = Neon.Magenta,
     onPrimary = Color.White,

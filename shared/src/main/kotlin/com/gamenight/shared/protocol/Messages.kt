@@ -13,10 +13,6 @@ const val DEFAULT_PORT = 47800
 const val NSD_SERVICE_TYPE = "_gamenight._tcp"
 /** Tiempo que el podio queda en la TV. */
 const val PODIUM_DURATION_MS = 8_000L
-/** Lo que tarda la tragaperras de la TV en revelar (el celular espera lo mismo para no adelantarlo). */
-const val SLOT_REVEAL_MS = 6_000L
-/** Lo que tarda la animación de dados en la TV antes de mostrar el total. */
-const val DICE_REVEAL_MS = 2_200L
 
 @Serializable data class PlayerView(val id: String, val name: String, val color: Long, val emoji: String = "")
 @Serializable data class ScoreRow(val player: PlayerView, val total: Int, val place: Int)

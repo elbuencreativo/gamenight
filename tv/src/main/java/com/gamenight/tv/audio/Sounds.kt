@@ -10,7 +10,7 @@ import android.os.Looper
 import com.gamenight.tv.R
 
 enum class Clip(val res: Int, val ms: Long) {
-    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), CHAMPION(R.raw.champion, 1_400), TICK(R.raw.tick, 90), TOCK(R.raw.tock, 90), BUZZER(R.raw.buzzer, 950)
+    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), TICK(R.raw.tick, 90), TOCK(R.raw.tock, 90), BUZZER(R.raw.buzzer, 950)
 }
 
 /**
