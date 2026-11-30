@@ -11,6 +11,7 @@ App para noches de juegos de mesa: el **celular** (Android) lleva el control y l
 |---|---|
 | `shared` | Kotlin puro: modelo, puntaje, rotación justa, tabla de la noche, protocolo celular↔TV |
 | `mobile` | App del celular (`com.gamenight.mobile`): Room, `NightController`, pantallas, enlace con la TV |
+| `design` | Sistema de diseño "Neón": colores, letra Outfit (OFL, ver `design/OFL.txt`), componentes de vidrio y neón y tiempos de animación; lo usan las dos apps |
 | `updater` | Buscar, descargar (con verificación SHA-256) e instalar actualizaciones desde GitHub Releases; lo usan las dos apps |
 | `tv` | App de Google TV (`com.gamenight.tv`): servidor WebSocket (puerto 47800), pantallas, sonidos, tarjeta de Spotify |
 

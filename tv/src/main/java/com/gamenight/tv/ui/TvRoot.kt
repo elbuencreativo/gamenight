@@ -1,6 +1,18 @@
 package com.gamenight.tv.ui
 
-import androidx.compose.animation.Crossfade
+import android.os.Build
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.blur
+import com.gamenight.design.NeonMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,22 +85,36 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
 
     NeonBackground(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().offset { burnInOffset(step) }) {
-            when (val s = ui) {
-                is TvUiState.Waiting -> {
-                    val u = updates?.state?.collectAsStateWithLifecycle()?.value
-                    WaitingScreen(s, updateLine(u, versionName))
-                }
-                is TvUiState.Confirming -> ConfirmScreen(s)
-                is TvUiState.Showing -> {
-                    Crossfade(s.screen::class, label = "screen") { _ ->
-                        ScreenFor(s.screen, flash, leadBanner, spin)
-                    }
-                    if (!s.connected) ReconnectOverlay(s.pairCode)
-                    updateBadge(updates?.state?.collectAsStateWithLifecycle()?.value)?.let { msg ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                            TvText(msg, 22.sp, androidx.compose.ui.graphics.Color.White, FontWeight.Bold, Modifier.padding(20.dp)
-                                .background(Neon.PrimaryGradient, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
+            // Transición entre pantallas: la nueva entra deslizándose, escalada y desenfocada, y se enfoca.
+            AnimatedContent(
+                targetState = ui,
+                contentKey = ::screenKey,
+                transitionSpec = {
+                    (slideInVertically(tween(NeonMotion.MEDIUM)) { it / 14 } + scaleIn(tween(NeonMotion.MEDIUM), initialScale = 0.96f) +
+                        fadeIn(tween(NeonMotion.MEDIUM))) togetherWith
+                        (fadeOut(tween(NeonMotion.SHORT)) + scaleOut(tween(NeonMotion.SHORT), targetScale = 1.02f))
+                },
+                label = "screen",
+            ) { st ->
+                val blur by transition.animateDp(label = "blur") { if (it == EnterExitState.Visible) 0.dp else 12.dp }
+                Box(Modifier.fillMaxSize().then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(blur) else Modifier)) {
+                    when (st) {
+                        is TvUiState.Waiting -> {
+                            val u = updates?.state?.collectAsStateWithLifecycle()?.value
+                            WaitingScreen(st, updateLine(u, versionName))
                         }
+                        is TvUiState.Confirming -> ConfirmScreen(st)
+                        is TvUiState.Showing -> ScreenFor(st.screen, flash, leadBanner, spin)
+                    }
+                }
+            }
+            // Fuera de la transición: avisos que no deben animarse con la pantalla.
+            (ui as? TvUiState.Showing)?.let { s ->
+                if (!s.connected) ReconnectOverlay(s.pairCode)
+                updateBadge(updates?.state?.collectAsStateWithLifecycle()?.value)?.let { msg ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                        TvText(msg, 22.sp, androidx.compose.ui.graphics.Color.White, FontWeight.Bold, Modifier.padding(20.dp)
+                            .background(Neon.PrimaryGradient, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
                     }
                 }
             }
@@ -143,4 +169,17 @@ fun updateBadge(s: UpdateUiState?): String? = when (s) {
     is UpdateUiState.Downloading -> "Descargando ${s.info.versionName}…"
     is UpdateUiState.Installing -> "Abriendo el instalador…"
     else -> null
+}
+
+/** Clave estable por tipo de pantalla: cambios de puntaje o de conexión no disparan una transición. */
+fun screenKey(ui: TvUiState): String = when (ui) {
+    is TvUiState.Waiting -> "waiting"
+    is TvUiState.Confirming -> "confirm"
+    is TvUiState.Showing -> when (ui.screen) {
+        is TvScreen.NightIdle -> "night_idle"
+        is TvScreen.Roulette -> "roulette"
+        is TvScreen.Scoreboard -> "scoreboard"
+        is TvScreen.Podium -> "podium"
+        is TvScreen.Champion -> "champion"
+    }
 }
