@@ -45,6 +45,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamenight.design.GlassCard
+import com.gamenight.design.RankRow
+import com.gamenight.design.WinnersReveal
 import com.gamenight.design.Neon
 import com.gamenight.design.NeonPrimaryButton
 import com.gamenight.mobile.GameNightApp
@@ -56,9 +58,7 @@ import com.gamenight.mobile.domain.defaultName
 import com.gamenight.shared.model.WinRule
 import com.gamenight.shared.model.Placement
 import com.gamenight.mobile.domain.CounterPlayer
-import com.gamenight.design.Confetti
 import com.gamenight.design.GradientText
-import com.gamenight.design.LightRays
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
@@ -281,41 +281,18 @@ private fun KeypadDialog(name: String, onDismiss: () -> Unit, onApply: (Int) -> 
     )
 }
 
-private val Medals = mapOf(1 to "🥇", 2 to "🥈", 3 to "🥉")
-
-/** Ganador y orden de lugares en el celular (funciona también sin TV). */
+/** Ganadores en el celular (prototipo aprobado): lugares de abajo hacia arriba y el ganador al final, en dorado. */
 @Composable
 private fun PhonePodium(podium: List<Placement>, players: List<CounterPlayer>, onBack: () -> Unit, onNew: () -> Unit) {
     val byId = players.associateBy { it.id }
-    val winners = podium.filter { it.place == 1 }.mapNotNull { byId[it.playerId] }
-    val pop = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+    val rows = remember(podium) { podium.mapNotNull { pl -> byId[pl.playerId]?.let { RankRow(pl.place, it.name, it.color, pl.total) } } }
     Box(Modifier.fillMaxSize().background(Neon.BackgroundBrush)) {
-        LightRays(Modifier.fillMaxWidth().height(420.dp))
-        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(40.dp))
-            Text("🏆", fontSize = 72.sp, modifier = Modifier.graphicsLayer { val k = 0.3f + 0.7f * pop.value; scaleX = k; scaleY = k })
-            Text(if (winners.size > 1) "¡Empate en el primer lugar!" else "¡Ganador!", color = Neon.Muted, fontSize = 20.sp)
-            winners.forEach { GradientText(it.name, 44.sp, Modifier.graphicsLayer { val k = 0.3f + 0.7f * pop.value; scaleX = k; scaleY = k }) }
-            Spacer(Modifier.height(24.dp))
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(podium) { pl ->
-                    val p = byId[pl.playerId] ?: return@items
-                    GlassCard(Modifier.fillMaxWidth(), glow = pl.place == 1, tint = Color(p.color).copy(alpha = 0.12f)) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(Medals[pl.place] ?: "${pl.place}°", fontSize = 26.sp, modifier = Modifier.width(48.dp))
-                            Box(Modifier.size(14.dp).background(Color(p.color), CircleShape))
-                            Text("  ${p.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Neon.Text)
-                            Text("${pl.total}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = if (pl.place == 1) Neon.Cyan else Neon.Text)
-                        }
-                    }
-                }
-            }
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            WinnersReveal(rows, textSize = 16.sp, rowGap = 8.dp, modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, Modifier.weight(1f).height(52.dp)) { Text("Volver al contador") }
                 NeonPrimaryButton("Nueva partida", onNew, Modifier.weight(1f), height = 52.dp)
             }
         }
-        Confetti(winners.map { Color(it.color) } + listOf(Neon.Gold, Neon.Magenta, Neon.Cyan), count = 90)
     }
 }

@@ -54,16 +54,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gamenight.design.Confetti
 import com.gamenight.design.DiceTray
 import com.gamenight.design.DieFace
 import com.gamenight.design.GlassCard
 import com.gamenight.design.GradientText
-import com.gamenight.design.LightRays
 import com.gamenight.design.Neon
 import com.gamenight.design.NeonPrimaryButton
 import com.gamenight.design.SlotEntry
 import com.gamenight.design.SlotMachine
+import com.gamenight.design.ShimmerText
+import com.gamenight.design.SoftSpotlight
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.domain.ToolsState
@@ -93,7 +93,7 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
     LaunchedEffect(revealed) {
         if (revealed == null) return@LaunchedEffect
         if (settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        pop.snapTo(0f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
+        pop.snapTo(0f); pop.animateTo(1f, tween(900, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
     }
     val players = state.first.players
     val winner = players.firstOrNull { it.id == revealed }
@@ -112,17 +112,16 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
                 item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (players.isNotEmpty() && spin != null) {
-                            SlotMachine(players.map { SlotEntry(it.id, it.name, it.color) }, spin, null,
-                                rowHeight = 64.dp, width = 320.dp, textSize = 28.sp,
-                                onTick = { if (!tvConnected) app.sounds.tick() },
-                                onStop = { revealed = it })
-                            Spacer(Modifier.height(12.dp))
                             Box(contentAlignment = Alignment.Center) {
-                                if (winner != null) LightRays(Modifier.size(260.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f) })
-                                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.graphicsLayer { val k = 0.3f + 0.7f * pop.value; scaleX = k; scaleY = k; alpha = pop.value.coerceIn(0f, 1f) }) {
-                                    if (winner != null) { Text("¡Empieza", fontSize = 22.sp, fontWeight = FontWeight.Bold); GradientText("${winner.name}!", 40.sp) }
-                                }
+                                SoftSpotlight(Modifier.size(340.dp), winner != null)
+                                SlotMachine(players.map { SlotEntry(it.id, it.name, it.color) }, spin, null,
+                                    rowHeight = 62.dp, width = 320.dp, textSize = 26.sp,
+                                    onTick = { if (!tvConnected) app.sounds.tick() },
+                                    onStop = { revealed = it })
+                            }
+                            Column(Modifier.height(86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (winner != null) { Text("EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp); ShimmerText(winner.name, 36.sp, key = spin) }
                             }
                         } else {
                             Text("🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
@@ -141,7 +140,6 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
                 }
             }
         }
-        if (winner != null) Confetti(listOf(Color(winner.color), Neon.Gold, Neon.Magenta, Neon.Cyan), count = 70)
     }
 }
 
@@ -154,16 +152,13 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
     val d = state.dice
     var rollNonce by remember { mutableStateOf<Long?>(null) }
     var showTotal by remember { mutableStateOf(true) }
-    val pop = remember { Animatable(1f) }
     LaunchedEffect(showTotal) {
-        if (!showTotal || rollNonce == null) return@LaunchedEffect
-        if (settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        pop.snapTo(0f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
+        if (showTotal && rollNonce != null && settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
     Page("Tirar dados", nav, bottomBar = {
         Column(Modifier.background(Neon.Bg0.copy(alpha = 0.92f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(DieKind.entries) { k -> DieFace(k.sides, "d${k.sides}", 62.dp, Modifier.clickable { app.tools.addDie(k) }) }
+                items(DieKind.entries) { k -> DieFace(k.sides, "${k.sides}", 58.dp, Modifier.clickable { app.tools.addDie(k) }) }
             }
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,28 +192,33 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
                 DiceTray(sides, if (rollNonce != null) roll?.results?.map { it.value } else null, rollNonce,
                     faceSize = if (sides.size > 4) 64.dp else 84.dp, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
                     onDone = { showTotal = true })
-                if (roll != null && rollNonce != null && showTotal) {
-                    Box(contentAlignment = Alignment.Center) {
-                        LightRays(Modifier.size(220.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f) * 0.8f }, rays = 10)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.graphicsLayer { val k = 0.4f + 0.6f * pop.value; scaleX = k; scaleY = k }) {
-                            GradientText("${roll.total}", 72.sp)
-                            if (roll.modifier != 0) Text("modificador ${if (roll.modifier > 0) "+" else ""}${roll.modifier}", color = Neon.Muted)
-                        }
-                    }
-                }
+                if (roll != null && rollNonce != null && showTotal) PhoneDiceTotal(roll.total, roll.modifier, rollNonce)
                 if (rollNonce == null || showTotal) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Tu grupo (${d.pool.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         if (d.pool.isNotEmpty()) OutlinedButton(onClick = { rollNonce = null; app.tools.clearDice() }) { Text("Vaciar") }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        d.pool.forEachIndexed { i, k -> DieFace(k.sides, "d${k.sides}", 48.dp, Modifier.clickable { rollNonce = null; app.tools.removeDieAt(i) }) }
+                        d.pool.forEachIndexed { i, k -> DieFace(k.sides, "${k.sides}", 48.dp, Modifier.clickable { rollNonce = null; app.tools.removeDieAt(i) }) }
                     }
                     if (d.pool.isNotEmpty()) Text("Toca un dado del grupo para quitarlo", style = MaterialTheme.typography.labelSmall, color = Neon.Muted)
                 }
             }
         }
+    }
+}
+
+/** "TOTAL" con el número dorado que cuenta hacia arriba y una línea dorada (prototipo aprobado). */
+@Composable
+private fun PhoneDiceTotal(total: Int, modifier: Int, key: Any?) {
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(key) { p.snapTo(0f); p.animateTo(1f, tween(700)) }
+    val eased = 1f - (1f - p.value) * (1f - p.value) * (1f - p.value)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("TOTAL", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
+        Text("${(total * eased).toInt()}", fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, color = Neon.ChampagneLight)
+        Box(Modifier.fillMaxWidth(0.3f * eased).height(1.dp).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Neon.Champagne, Color.Transparent))))
+        if (modifier != 0) Text("incluye modificador ${if (modifier > 0) "+" else ""}$modifier", color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

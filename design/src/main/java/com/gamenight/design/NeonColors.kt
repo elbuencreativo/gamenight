@@ -19,6 +19,9 @@ object Neon {
     val Gain = Color(0xFF3DFFA8)
     val Loss = Color(0xFFFF4F6A)
     val Gold = Color(0xFFFFD166)
+    /** Dorado champán de las revelaciones premium (un solo acento). */
+    val Champagne = Color(0xFFE8C987)
+    val ChampagneLight = Color(0xFFF7E3B0)
 
     /** Fondo radial morado → azul noche → petróleo. */
     val BackgroundBrush: Brush = Brush.radialGradient(

@@ -32,7 +32,7 @@ class Sounds(context: Context) {
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attrs).setOnAudioFocusChangeListener { }.build()
         if (audio.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
-        pool.play(ids.getValue(clip), 0.8f, 0.8f, 1, 0, 1f)
+        pool.play(ids.getValue(clip), if (clip == Clip.BUZZER) 0.55f else 0.8f, if (clip == Clip.BUZZER) 0.55f else 0.8f, 1, 0, 1f)
         handler.postDelayed({ audio.abandonAudioFocusRequest(req) }, clip.ms + 150)
     }
 

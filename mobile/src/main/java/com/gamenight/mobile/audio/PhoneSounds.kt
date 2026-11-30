@@ -18,7 +18,7 @@ class PhoneSounds(context: Context) {
     private val podium = pool.load(context, R.raw.podium, 1)
 
     fun tick(isTock: Boolean = false) { pool.play(if (isTock) tock else tick, 1f, 1f, 1, 0, 1f) }
-    fun buzzer() { pool.play(buzzer, 1f, 1f, 2, 0, 1f) }
+    fun buzzer() { pool.play(buzzer, 0.55f, 0.55f, 2, 0, 1f) }
     fun spin() { pool.play(spin, 0.8f, 0.8f, 1, 0, 1f) }
     fun podium() { pool.play(podium, 0.8f, 0.8f, 1, 0, 1f) }
 }

@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // -PversionCodeOverride=1 sirve para probar el buscador de actualizaciones contra el release publicado.
-        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt() ?: 8
-        versionName = "0.6.0"
+        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt() ?: 9
+        versionName = "0.7.0"
     }
 
     buildTypes {
