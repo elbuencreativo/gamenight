@@ -54,6 +54,17 @@ import com.gamenight.mobile.domain.SetupPlayer
 import com.gamenight.mobile.domain.ToolsState
 import com.gamenight.mobile.domain.defaultName
 import com.gamenight.shared.model.WinRule
+import com.gamenight.shared.model.Placement
+import com.gamenight.mobile.domain.CounterPlayer
+import com.gamenight.design.Confetti
+import com.gamenight.design.GradientText
+import com.gamenight.design.LightRays
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
 import com.gamenight.shared.rules.placements
 import kotlinx.coroutines.launch
 
@@ -144,7 +155,7 @@ private fun signed(n: Int) = if (n >= 0) "+$n" else "$n"
 private val Steps = listOf(1, 2, 5, 10, 50)
 
 @Composable
-fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, nav: Nav) {
+fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvConnected: Boolean, nav: Nav) {
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val c = state.counter
@@ -153,6 +164,12 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, n
         val w = (view.context as? android.app.Activity)?.window
         w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+    var shownPodium by remember { mutableStateOf<List<Placement>?>(null) }
+    shownPodium?.let { podium ->
+        PhonePodium(podium, c.players, onBack = { shownPodium = null; app.tools.dismissPodium() },
+            onNew = { shownPodium = null; scope.launch { app.tools.clearCounter(); nav.reset(Route.CounterSetup) } })
+        return
     }
     var keypadFor by remember { mutableStateOf<String?>(null) }
     var confirmFinish by remember { mutableStateOf(false) }
@@ -208,7 +225,14 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, n
         if (p != null) KeypadDialog(p.name, onDismiss = { keypadFor = null }) { d -> keypadFor = null; add(id, d) }
     }
     if (confirmFinish) ConfirmDialog("¿Fin de la partida?", "La TV mostrará al ganador y el podio.", "Mostrar ganador",
-        { confirmFinish = false }) { confirmFinish = false; scope.launch { app.tools.finishCounter() } }
+        { confirmFinish = false }) {
+        confirmFinish = false
+        scope.launch {
+            app.tools.finishCounter()
+            shownPodium = app.tools.state.value.counter.podium
+            if (!tvConnected && settings.soundsOn) app.sounds.podium()
+        }
+    }
     if (confirmReset) ConfirmDialog("¿Reiniciar puntos?", "Todos vuelven a su puntaje inicial.", "Reiniciar",
         { confirmReset = false }) { confirmReset = false; scope.launch { app.tools.resetScores() } }
     if (confirmNew) ConfirmDialog("¿Nueva partida?", "Se borran los jugadores y los puntos.", "Nueva partida",
@@ -255,4 +279,43 @@ private fun KeypadDialog(name: String, onDismiss: () -> Unit, onApply: (Int) -> 
         confirmButton = { TextButton(enabled = value != null && value > 0, onClick = { onApply(if (negative) -value!! else value!!) }) { Text("Aplicar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
+}
+
+private val Medals = mapOf(1 to "🥇", 2 to "🥈", 3 to "🥉")
+
+/** Ganador y orden de lugares en el celular (funciona también sin TV). */
+@Composable
+private fun PhonePodium(podium: List<Placement>, players: List<CounterPlayer>, onBack: () -> Unit, onNew: () -> Unit) {
+    val byId = players.associateBy { it.id }
+    val winners = podium.filter { it.place == 1 }.mapNotNull { byId[it.playerId] }
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+    Box(Modifier.fillMaxSize().background(Neon.BackgroundBrush)) {
+        LightRays(Modifier.fillMaxWidth().height(420.dp))
+        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(40.dp))
+            Text("🏆", fontSize = 72.sp, modifier = Modifier.graphicsLayer { val k = 0.3f + 0.7f * pop.value; scaleX = k; scaleY = k })
+            Text(if (winners.size > 1) "¡Empate en el primer lugar!" else "¡Ganador!", color = Neon.Muted, fontSize = 20.sp)
+            winners.forEach { GradientText(it.name, 44.sp, Modifier.graphicsLayer { val k = 0.3f + 0.7f * pop.value; scaleX = k; scaleY = k }) }
+            Spacer(Modifier.height(24.dp))
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(podium) { pl ->
+                    val p = byId[pl.playerId] ?: return@items
+                    GlassCard(Modifier.fillMaxWidth(), glow = pl.place == 1, tint = Color(p.color).copy(alpha = 0.12f)) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(Medals[pl.place] ?: "${pl.place}°", fontSize = 26.sp, modifier = Modifier.width(48.dp))
+                            Box(Modifier.size(14.dp).background(Color(p.color), CircleShape))
+                            Text("  ${p.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Neon.Text)
+                            Text("${pl.total}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = if (pl.place == 1) Neon.Cyan else Neon.Text)
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onBack, Modifier.weight(1f).height(52.dp)) { Text("Volver al contador") }
+                NeonPrimaryButton("Nueva partida", onNew, Modifier.weight(1f), height = 52.dp)
+            }
+        }
+        Confetti(winners.map { Color(it.color) } + listOf(Neon.Gold, Neon.Magenta, Neon.Cyan), count = 90)
+    }
 }

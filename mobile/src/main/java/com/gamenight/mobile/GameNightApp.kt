@@ -8,6 +8,8 @@ import com.gamenight.mobile.domain.ToolsController
 import com.gamenight.mobile.domain.toTvScreen
 import com.gamenight.mobile.link.OkHttpTransport
 import com.gamenight.mobile.link.TvLink
+import com.gamenight.mobile.link.LinkService
+import com.gamenight.mobile.link.LinkStatus
 import com.gamenight.shared.protocol.DiceRolled
 import com.gamenight.shared.protocol.LeadChanged
 import com.gamenight.shared.protocol.RejectReason
@@ -35,11 +37,14 @@ class GameNightApp : Application() {
         private set
     lateinit var updates: UpdateController
         private set
+    lateinit var sounds: com.gamenight.mobile.audio.PhoneSounds
+        private set
 
     override fun onCreate() {
         super.onCreate()
         tools = ToolsController(CounterDataStore(this), appScope)
         settingsStore = SettingsStore(this)
+        sounds = com.gamenight.mobile.audio.PhoneSounds(this)
         tvLink = TvLink(OkHttpTransport(), appScope)
         updates = UpdateController(GitHubUpdateSource(this, UpdateApp.MOBILE), installedVersionCode(this), appScope)
         updates.check()
@@ -63,6 +68,16 @@ class GameNightApp : Application() {
             }
         }
         appScope.launch { tvLink.pairedEvents.collect { settingsStore.saveTv(it.name, it.host, it.port, it.deviceToken) } }
+        // Mientras haya TV enlazada, servicio en primer plano para no perder la conexión al cambiar de app.
+        appScope.launch {
+            tvLink.status.collect { st ->
+                when (st) {
+                    LinkStatus.CONNECTED -> LinkService.start(this@GameNightApp, settingsStore.settings.first().tvName)
+                    LinkStatus.UNPAIRED, LinkStatus.REJECTED -> LinkService.stop(this@GameNightApp)
+                    else -> Unit
+                }
+            }
+        }
         appScope.launch { tvLink.rejections.collect { if (it == RejectReason.BAD_CREDENTIALS) settingsStore.forgetTv() } }
         appScope.launch {
             val s = settingsStore.settings.first()

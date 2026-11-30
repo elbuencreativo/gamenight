@@ -60,10 +60,10 @@ fun GameNightRoot(app: GameNightApp) {
     when (nav.current) {
         Route.Home -> HomeScreen(app, state, nav)
         Route.CounterSetup -> CounterSetupScreen(app, nav)
-        Route.Counter -> CounterScreen(app, state, settings, nav)
+        Route.Counter -> CounterScreen(app, state, settings, tvConnected, nav)
         Route.FirstPlayer -> FirstPlayerScreen(app, state, settings, tvConnected, nav)
         Route.Dice -> DiceScreen(app, state, settings, tvConnected, nav)
-        Route.Timer -> TimerScreen(app, state, nav)
+        Route.Timer -> TimerScreen(app, state, settings, tvConnected, nav)
         Route.Settings -> SettingsScreen(app, settings, nav)
         Route.Pair -> PairScreen(app, nav)
     }

@@ -133,13 +133,16 @@ class ToolsControllerTest {
         assertTrue(c.state.value.timer.totalMs in 15_000L..45_000L)
     }
 
-    @Test fun timer_restartResetsCurrentTurn_noStaleExpiry() = runTest {
+    @Test fun timer_stop_returnsToReady_noStaleExpiry() = runTest {
         val c = controller(); c.setTimerMode(TimerMode.FIXED); c.setFixedSeconds(20)
         c.nextTurn(); advanceTimeBy(15_000); runCurrent()
-        c.restartTurn()
-        advanceTimeBy(10_000); runCurrent()
-        assertEquals(TimerPhase.RUNNING, c.state.value.timer.phase) // el vencimiento anterior se canceló
-        assertEquals(1, c.state.value.timer.turn)
+        c.stopTimer()
+        assertEquals(TimerPhase.READY, c.state.value.timer.phase)
+        assertEquals(20_000, c.state.value.timer.remainingAt(testScheduler.currentTime))
+        advanceTimeBy(30_000); runCurrent()
+        assertEquals(TimerPhase.READY, c.state.value.timer.phase) // el vencimiento anterior se canceló
+        c.nextTurn()
+        assertEquals(2, c.state.value.timer.turn)
     }
 
     @Test fun timer_tvScreenCarriesRemaining() = runTest {

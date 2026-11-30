@@ -222,11 +222,14 @@ class ToolsController(
         run(t.copy(totalMs = total, turn = t.turn + 1), total)
     }
 
-    /** Vuelve al inicio del turno actual (mismo tiempo). */
-    fun restartTurn() {
-        val t = _state.value.timer
-        if (t.turn == 0) { nextTurn(); return }
-        run(t, t.totalMs)
+    /** Detiene el conteo: vuelve a "listo" con el tiempo completo del turno (el turno no avanza). */
+    fun stopTimer() {
+        expiry?.cancel()
+        _state.update { s ->
+            val t = s.timer
+            val total = if (t.mode == TimerMode.FIXED) t.fixedSeconds * 1000L else t.totalMs
+            s.copy(timer = t.copy(phase = TimerPhase.READY, totalMs = total, remainingAtMark = total, markAt = clock()))
+        }
     }
 
     fun pauseOrResume() {

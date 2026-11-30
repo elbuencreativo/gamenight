@@ -11,6 +11,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Permiso para la notificación "GameNight conectado a la TV" (Android 13+); sin él la conexión igual se mantiene.
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
         setContent { GameNightTheme { GameNightRoot(application as GameNightApp) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Si el servicio no pudo arrancar en segundo plano, se reintenta al volver.
+        val app = application as GameNightApp
+        if (app.tvLink.status.value == com.gamenight.mobile.link.LinkStatus.CONNECTED) com.gamenight.mobile.link.LinkService.start(this, null)
     }
 }
