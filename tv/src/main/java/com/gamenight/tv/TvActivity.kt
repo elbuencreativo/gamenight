@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import com.gamenight.shared.update.UPDATE_INTERVAL_MS
 import com.gamenight.shared.update.UpdateApp
 import com.gamenight.tv.audio.Sounds
+import com.gamenight.design.useFullMotion
 import com.gamenight.updater.GitHubUpdateSource
 import com.gamenight.updater.UpdateController
 import com.gamenight.updater.UpdateUiState
@@ -32,6 +33,7 @@ class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        useFullMotion() // animaciones a velocidad normal aunque la TV tenga las animaciones apagadas
         server = TvServer(applicationContext, lifecycleScope)
         server.start()
         sounds = Sounds(this)

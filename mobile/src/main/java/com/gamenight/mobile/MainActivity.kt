@@ -5,12 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.gamenight.mobile.ui.GameNightRoot
+import com.gamenight.design.useFullMotion
 import com.gamenight.mobile.ui.GameNightTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        useFullMotion() // animaciones a velocidad normal aunque el celular las tenga reducidas
         // Permiso para la notificación "GameNight conectado a la TV" (Android 13+); sin él la conexión igual se mantiene.
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
