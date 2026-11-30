@@ -43,7 +43,7 @@ import com.gamenight.design.GlassCard
 import com.gamenight.design.GradientText
 import com.gamenight.design.Neon
 import com.gamenight.design.deltaColor
-import androidx.compose.ui.draw.shadow
+import com.gamenight.design.neonGlow
 import com.gamenight.shared.protocol.ScoreRow
 import com.gamenight.shared.protocol.TvScreen
 import kotlinx.coroutines.launch
@@ -70,7 +70,7 @@ fun CounterScreen(s: TvScreen.Counter, flash: ScoreFlash?, leadBanner: String?) 
         AnimatedVisibility(leadBanner != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
             enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             TvText("👑 " + leadBanner.orEmpty(), 38.sp, Color.White, FontWeight.ExtraBold,
-                Modifier.shadow(18.dp, RoundedCornerShape(40.dp), ambientColor = Neon.Magenta, spotColor = Neon.Magenta)
+                Modifier.neonGlow(Neon.Magenta, 18.dp, 40.dp, 0.6f)
                     .background(Neon.PrimaryGradient, RoundedCornerShape(40.dp)).padding(horizontal = 36.dp, vertical = 14.dp))
         }
     }

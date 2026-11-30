@@ -1,4 +1,4 @@
-package com.gamenight.tv.ui
+package com.gamenight.design
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize

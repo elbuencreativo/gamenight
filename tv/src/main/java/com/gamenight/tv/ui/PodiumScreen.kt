@@ -33,8 +33,10 @@ import androidx.compose.ui.unit.sp
 import com.gamenight.shared.protocol.PlacementView
 import com.gamenight.design.GradientText
 import com.gamenight.design.Neon
+import com.gamenight.design.neonGlow
+import com.gamenight.design.LightRays
+import com.gamenight.design.Confetti
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
 import com.gamenight.shared.protocol.TvScreen
 import kotlinx.coroutines.delay
 
@@ -75,6 +77,7 @@ fun PodiumScreen(s: TvScreen.Podium) {
                 }
             }
         }
+        if (stage >= 3) LightRays(Modifier.fillMaxSize().padding(top = 60.dp), intensity = 0.8f)
         if (stage >= 3) Confetti(s.placements.take(3).map { Color(it.player.color) } + listOf(Neon.Magenta, Neon.Cyan, Neon.Gold))
     }
 }
@@ -99,7 +102,7 @@ private fun PodiumBlock(place: Int, players: List<PlacementView>, visible: Boole
         }
         val blockShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
         Box(Modifier.width(210.dp).height(((BlockHeight[place] ?: 60) * rise.value).dp)
-            .then(if (place == 1) Modifier.shadow(28.dp, blockShape, ambientColor = Neon.Gold, spotColor = Neon.Gold).background(Neon.PodiumGradient, blockShape)
+            .then(if (place == 1) Modifier.neonGlow(Neon.Gold, 26.dp, 16.dp).background(Neon.PodiumGradient, blockShape)
                   else Modifier.background(Palette.SurfaceHigh, blockShape).border(1.dp, Neon.GlassLine, blockShape)),
             contentAlignment = Alignment.Center) {
             if (rise.value > 0.6f) TvText(Medal[place] ?: "$place", 48.sp)

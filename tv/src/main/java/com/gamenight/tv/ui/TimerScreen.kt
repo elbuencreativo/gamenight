@@ -39,6 +39,8 @@ import com.gamenight.shared.tools.TimerPhase
 import com.gamenight.shared.tools.clockLabel
 import com.gamenight.shared.tools.shouldTick
 import com.gamenight.shared.tools.tickIntervalMs
+import com.gamenight.shared.tools.TICK_PERIOD_MS
+import com.gamenight.shared.tools.isTock
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
@@ -48,9 +50,9 @@ import kotlinx.coroutines.delay
  * Tic-tac ([onTick]) y buzzer ([onBuzzer]) solo si [sounds].
  */
 @Composable
-fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: () -> Unit, onBuzzer: () -> Unit) {
+fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: (tock: Boolean) -> Unit, onBuzzer: () -> Unit) {
     val receivedAt = remember(s) { System.currentTimeMillis() }
-    var now by remember { mutableLongStateOf(receivedAt) }
+    var now by remember(s) { mutableLongStateOf(receivedAt) }
     val running = s.phase == TimerPhase.RUNNING
     val remaining = if (running) (s.remainingMs - (now - receivedAt)).coerceAtLeast(0) else if (s.phase == TimerPhase.EXPIRED) 0 else s.remainingMs
     val elapsedFrac = if (s.totalMs > 0) 1f - remaining.toFloat() / s.totalMs else 0f
@@ -58,15 +60,17 @@ fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: () -> Unit, onBuzzer
     val flash = remember { Animatable(0f) }
 
     LaunchedEffect(s) { while (running && now - receivedAt < s.remainingMs + 500) { now = System.currentTimeMillis(); delay(50) } }
-    // Tic-tac que acelera
+    // Tic-tac: un sonido por segundo ("tic", "toc"…), alineado al segundo restante
     LaunchedEffect(s, sounds) {
         if (!running || !sounds) return@LaunchedEffect
+        var i = 0
+        delay((s.remainingMs % TICK_PERIOD_MS).let { if (it == 0L) 0 else it })
         while (true) {
             val rem = s.remainingMs - (System.currentTimeMillis() - receivedAt)
-            if (rem <= 0) break
-            val frac = 1f - rem.toFloat() / s.totalMs
-            if (shouldTick(s.mode, rem, s.totalMs)) onTick()
-            delay(tickIntervalMs(frac).coerceAtMost(rem))
+            if (rem <= 50) break
+            if (shouldTick(s.mode, rem, s.totalMs)) onTick(isTock(i))
+            i++
+            delay(TICK_PERIOD_MS)
         }
     }
     // Buzzer y destello una sola vez por turno

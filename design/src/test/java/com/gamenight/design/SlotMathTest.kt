@@ -1,4 +1,4 @@
-package com.gamenight.tv.ui
+package com.gamenight.design
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

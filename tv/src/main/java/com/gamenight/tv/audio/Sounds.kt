@@ -10,7 +10,7 @@ import android.os.Looper
 import com.gamenight.tv.R
 
 enum class Clip(val res: Int, val ms: Long) {
-    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), CHAMPION(R.raw.champion, 1_400), TICK(R.raw.tick, 50), BUZZER(R.raw.buzzer, 950)
+    SPIN(R.raw.spin, 1_250), PODIUM(R.raw.podium, 1_200), CHAMPION(R.raw.champion, 1_400), TICK(R.raw.tick, 90), TOCK(R.raw.tock, 90), BUZZER(R.raw.buzzer, 950)
 }
 
 /**
@@ -37,7 +37,7 @@ class Sounds(context: Context) {
     }
 
     /** Tic-tac del reloj: suena sobre la música sin pedir foco de audio (no la baja). */
-    fun tick() { pool.play(ids.getValue(Clip.TICK), 0.9f, 0.9f, 2, 0, 1f) }
+    fun tick(tock: Boolean = false) { pool.play(ids.getValue(if (tock) Clip.TOCK else Clip.TICK), 1f, 1f, 2, 0, 1f) }
 
     fun release() = pool.release()
 }

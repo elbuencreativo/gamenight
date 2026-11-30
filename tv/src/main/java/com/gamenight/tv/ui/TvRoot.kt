@@ -139,7 +139,7 @@ private fun ScreenFor(
         is TvScreen.Podium -> PodiumScreen(screen)
         is TvScreen.FirstPlayer -> SlotScreen(screen, spin) { sounds?.tick() }
         is TvScreen.Dice -> DiceScreen(screen, diceNonce)
-        is TvScreen.Timer -> TimerScreen(screen, timerSounds, onTick = { sounds?.tick() }, onBuzzer = { sounds?.play(Clip.BUZZER, true) })
+        is TvScreen.Timer -> TimerScreen(screen, timerSounds, onTick = { tock -> sounds?.tick(tock) }, onBuzzer = { sounds?.play(Clip.BUZZER, true) })
     }
 }
 

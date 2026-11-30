@@ -23,6 +23,11 @@ class TimerTest {
         assertEquals(true, shouldTick(TimerMode.RANDOM, remainingMs = 30_000, totalMs = 40_000))
     }
 
+    @Test fun tickTock_everySecond_alternating() {
+        assertEquals(1_000L, TICK_PERIOD_MS)
+        assertEquals(false, isTock(0)); assertEquals(true, isTock(1)); assertEquals(false, isTock(2))
+    }
+
     @Test fun clockLabel() {
         assertEquals("1:05", clockLabel(65_000)); assertEquals("0:09", clockLabel(8_100)); assertEquals("0:00", clockLabel(0))
     }

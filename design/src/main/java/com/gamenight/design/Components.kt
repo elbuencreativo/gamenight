@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -53,7 +52,7 @@ fun GlassCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val base = modifier
-        .then(if (glow) Modifier.shadow(14.dp, shape, ambientColor = Neon.Cyan, spotColor = Neon.Cyan) else Modifier)
+        .then(if (glow) Modifier.neonGlow(Neon.Cyan, 14.dp, 16.dp) else Modifier)
         .background(Neon.Bg0.copy(alpha = 0.55f), shape)
         .background(tint, shape)
         .border(1.dp, if (glow) Neon.Cyan else Neon.GlassLine, shape)
@@ -92,7 +91,7 @@ fun GradientText(
 fun HaloAvatar(color: Long, emoji: String, size: Dp = 48.dp) {
     val c = Color(color)
     Box(
-        Modifier.size(size).shadow(size / 3, CircleShape, ambientColor = c, spotColor = c).background(c, CircleShape),
+        Modifier.size(size).neonGlow(c, size / 4, null, 0.7f).background(c, CircleShape),
         contentAlignment = Alignment.Center,
     ) { BasicText(emoji, style = TextStyle(fontSize = (size.value * 0.5f).sp)) }
 }
@@ -103,7 +102,7 @@ fun NeonPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
-            .then(if (enabled) Modifier.shadow(12.dp, shape, ambientColor = Neon.Magenta, spotColor = Neon.Magenta) else Modifier)
+            .then(if (enabled) Modifier.neonGlow(Neon.Magenta, 12.dp, 16.dp, 0.6f) else Modifier)
             .background(if (enabled) Neon.PrimaryGradient else Brush.horizontalGradient(listOf(Neon.Glass, Neon.Glass)), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .height(height)

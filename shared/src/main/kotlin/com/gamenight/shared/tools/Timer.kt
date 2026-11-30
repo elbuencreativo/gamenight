@@ -16,7 +16,11 @@ const val FIXED_TICK_FROM_MS = 10_000L
 /** Turno aleatorio entre 15 y 45 s. */
 fun randomTurnMs(random: Random): Long = random.nextLong(RANDOM_MIN_MS, RANDOM_MAX_MS + 1)
 
-/** Intervalo del tic-tac: 1000 ms al empezar, 200 ms al final (acelera para meter presión). */
+/** Tic-tac: un sonido por segundo, alternando "tic" y "toc". */
+const val TICK_PERIOD_MS = 1_000L
+fun isTock(secondIndex: Int): Boolean = secondIndex % 2 == 1
+
+/** Velocidad del pulso visual: 1000 ms al empezar, 200 ms al final (acelera para meter presión). */
 fun tickIntervalMs(fractionElapsed: Float): Long {
     val f = fractionElapsed.coerceIn(0f, 1f)
     return (1_000 - 800 * f * f).toLong().coerceIn(200, 1_000)
