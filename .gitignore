@@ -5,3 +5,7 @@ local.properties
 *.jks
 .superpowers/
 .kotlin/
+
+# Claves y secretos locales (nunca al repositorio público)
+*.env
+.env*
