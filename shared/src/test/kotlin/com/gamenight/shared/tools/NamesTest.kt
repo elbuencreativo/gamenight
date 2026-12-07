@@ -23,3 +23,10 @@ class NamesTest {
 
     @Test fun suggest_exactMatchHidden() = assertEquals(emptyList(), suggestNames(listOf("Caro"), typed = "caro", inUse = emptyList()))
 }
+
+class CapitalizeTest {
+    @Test fun firstLetterUppercase() = assertEquals("Leo", capitalizeFirst("leo"))
+    @Test fun keepsRestAsTyped() = assertEquals("María de la Cruz", capitalizeFirst("maría de la Cruz"))
+    @Test fun leadingSpacesAndEmpty() { assertEquals("  Ana", capitalizeFirst("  ana")); assertEquals("", capitalizeFirst("")) }
+    @Test fun alreadyOrNonLetter() { assertEquals("Leo", capitalizeFirst("Leo")); assertEquals("¿Se puede?", capitalizeFirst("¿se puede?")) }
+}

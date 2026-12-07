@@ -43,6 +43,9 @@ import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.rules.RulesResult
 import com.gamenight.shared.rulesai.RulesAnswer
+import com.gamenight.shared.tools.capitalizeFirst
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.coroutines.launch
 
 /** Buscador de reglas: el juego y la pregunta van a Gemini (con búsqueda de Google); muestra la respuesta y sus fuentes. */
@@ -71,8 +74,9 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 return@Column
             }
             NameField(game, { game = it }, "¿Qué juego?", games, emptyList(), Modifier.fillMaxWidth(), label = "Juego", maxLength = 40)
-            OutlinedTextField(question, { question = it.take(500) }, Modifier.fillMaxWidth(), label = { Text("Tu pregunta") },
-                placeholder = { Text("Ej.: ¿se puede comerciar en el primer turno?") }, minLines = 3)
+            OutlinedTextField(question, { question = capitalizeFirst(it.take(500)) }, Modifier.fillMaxWidth(), label = { Text("Tu pregunta") },
+                placeholder = { Text("Ej.: ¿Se puede comerciar en el primer turno?") }, minLines = 3,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
             NeonPrimaryButton(if (loading) "Consultando…" else "Preguntar", {
                 loading = true; error = null; answer = null
                 scope.launch {

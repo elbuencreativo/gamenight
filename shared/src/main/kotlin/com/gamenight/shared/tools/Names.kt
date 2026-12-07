@@ -22,3 +22,10 @@ fun suggestNames(saved: List<String>, typed: String, inUse: List<String>, max: I
     if (t.isEmpty()) return pool.take(max)
     return (pool.filter { it.lowercase().startsWith(t) } + pool.filter { !it.lowercase().startsWith(t) && it.lowercase().contains(t) }).take(max)
 }
+
+/** Primera letra en mayúscula (saltando espacios y signos como ¿ ¡); el resto queda como se escribió. */
+fun capitalizeFirst(text: String): String {
+    val i = text.indexOfFirst { it.isLetter() }
+    if (i < 0 || !text[i].isLowerCase()) return text
+    return text.substring(0, i) + text[i].titlecase() + text.substring(i + 1)
+}

@@ -20,6 +20,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.gamenight.design.Neon
 import com.gamenight.shared.tools.suggestNames
+import com.gamenight.shared.tools.capitalizeFirst
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * Campo de nombre con sugerencias de nombres usados antes: aparecen al enfocar el campo, se filtran con lo
@@ -38,8 +41,9 @@ fun NameField(
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier) {
-        OutlinedTextField(value, { onChange(it.take(maxLength)) }, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true)
+        OutlinedTextField(value, { onChange(capitalizeFirst(it.take(maxLength))) }, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         val suggestions = if (focused) suggestNames(saved, value, inUse) else emptyList()
         if (suggestions.isNotEmpty()) LazyRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(suggestions) { name ->
