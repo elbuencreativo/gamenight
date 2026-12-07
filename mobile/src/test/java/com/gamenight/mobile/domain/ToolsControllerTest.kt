@@ -153,4 +153,27 @@ class ToolsControllerTest {
     }
 
     @Test fun noToolOpen_tvShowsNothing() = runTest { assertNull(toTvScreen(controller().state.value, 0)) }
+
+    // --- Vida (Magic) ---
+    @Test fun life_startChangeCommanderAndTvScreen() = runTest {
+        val c = controller(); val m = moments(c); c.open(Tool.LIFE)
+        c.startLife(listOf("Fercho", "Leo G", "", ""), 40)
+        assertEquals("Jugador 3", c.state.value.life!!.players[2].name)
+        c.changeLife(0, 5, from = 1)
+        assertEquals(35, c.state.value.life!!.players[0].life)
+        assertEquals(Moment.Score("l0", -5), m.last()) // la TV destella la vida que bajó
+        val s = assertIs<TvScreen.Life>(toTvScreen(c.state.value, 0))
+        assertEquals(5, s.game.players[0].commander[1])
+    }
+
+    @Test fun life_resetKeepsPlayersAndStartingLife() = runTest {
+        val c = controller(); c.startLife(listOf("A", "B"), 20); c.changeLife(1, -7, null)
+        c.resetLife()
+        assertEquals(listOf(20, 20), c.state.value.life!!.players.map { it.life })
+        assertEquals(listOf("A", "B"), c.state.value.life!!.players.map { it.name })
+    }
+
+    @Test fun life_notStarted_tvShowsNothing() = runTest {
+        val c = controller(); c.open(Tool.LIFE); assertNull(toTvScreen(c.state.value, 0))
+    }
 }

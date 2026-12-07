@@ -46,7 +46,7 @@ fun spotifyCardVisible(ui: TvUiState, showSpotify: Boolean): Boolean {
     if (!showSpotify) return false
     return when (ui) {
         is TvUiState.Waiting -> ui.message != null // celular conectado (no en la pantalla de emparejar)
-        is TvUiState.Showing -> ui.screen is TvScreen.Counter || ui.screen is TvScreen.Dice || ui.screen is TvScreen.Timer
+        is TvUiState.Showing -> ui.screen is TvScreen.Counter || ui.screen is TvScreen.Dice || ui.screen is TvScreen.Timer || ui.screen is TvScreen.Life
         else -> false
     }
 }

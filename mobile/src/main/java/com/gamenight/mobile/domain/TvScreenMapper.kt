@@ -28,5 +28,6 @@ fun toTvScreen(state: ToolsState, now: Long): TvScreen? = when (state.active) {
         TvScreen.FirstPlayer(f.players.map { PlayerView(it.id, it.name, it.color) }, f.winnerId)
     }
     Tool.DICE -> TvScreen.Dice(state.dice.pool, state.dice.modifier, state.dice.roll)
+    Tool.LIFE -> state.life?.let { TvScreen.Life(it) }
     Tool.TIMER -> state.timer.let { t -> TvScreen.Timer(t.mode, t.phase, t.remainingAt(now), t.totalMs, t.turn) }
 }

@@ -5,6 +5,8 @@ import com.gamenight.shared.model.WinRule
 import com.gamenight.shared.protocol.PODIUM_DURATION_MS
 import com.gamenight.shared.rules.placements
 import com.gamenight.shared.tools.DiceRoll
+import com.gamenight.shared.tools.LifeGame
+import com.gamenight.shared.tools.newLifeGame
 import com.gamenight.shared.tools.DieKind
 import com.gamenight.shared.tools.TimerMode
 import com.gamenight.shared.tools.TimerPhase
@@ -24,7 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-enum class Tool { COUNTER, FIRST_PLAYER, DICE, TIMER }
+enum class Tool { COUNTER, FIRST_PLAYER, DICE, TIMER, LIFE }
 
 /** Colores por defecto para jugadores nuevos. */
 val DefaultPlayerColors: List<Long> = listOf(
@@ -72,6 +74,7 @@ data class ToolsState(
     val first: FirstPlayerState = FirstPlayerState(),
     val dice: DiceState = DiceState(),
     val timer: TimerState = TimerState(),
+    val life: LifeGame? = null,
 )
 
 sealed interface Moment {
@@ -198,6 +201,26 @@ class ToolsController(
         _state.update { it.copy(dice = d.copy(roll = roll)) }
         _moments.emit(Moment.Dice(clock()))
     }
+
+    // --- Vida (Magic) ---
+
+    fun startLife(names: List<String>, startingLife: Int) = _state.update {
+        it.copy(life = newLifeGame(names, names.indices.map { i -> DefaultPlayerColors[i % DefaultPlayerColors.size] }, startingLife))
+    }
+
+    /** Vida normal, o daño de comandante de [from] (que también resta vida). La TV destella el cambio de vida. */
+    suspend fun changeLife(index: Int, delta: Int, from: Int?) {
+        val g = _state.value.life ?: return
+        val next = g.change(index, delta, from)
+        if (next == g) return
+        _state.update { it.copy(life = next) }
+        val p = next.players[index]
+        val lifeDelta = p.life - g.players[index].life
+        if (lifeDelta != 0) _moments.emit(Moment.Score(p.id, lifeDelta))
+    }
+
+    fun resetLife() = _state.update { s -> s.copy(life = s.life?.reset()) }
+    fun clearLife() = _state.update { it.copy(life = null) }
 
     // --- Reloj ---
 

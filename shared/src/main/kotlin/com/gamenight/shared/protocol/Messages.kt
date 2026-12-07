@@ -2,6 +2,7 @@ package com.gamenight.shared.protocol
 
 import com.gamenight.shared.tools.DiceRoll
 import com.gamenight.shared.tools.DieKind
+import com.gamenight.shared.tools.LifeGame
 import com.gamenight.shared.tools.TimerMode
 import com.gamenight.shared.tools.TimerPhase
 import kotlinx.serialization.SerialName
@@ -32,6 +33,10 @@ sealed interface TvScreen {
 
     @Serializable @SerialName("dice")
     data class Dice(val pool: List<DieKind>, val modifier: Int, val roll: DiceRoll? = null) : TvScreen
+
+    /** Contador de vida de Magic: vida y daño de comandante de cada jugador. */
+    @Serializable @SerialName("life")
+    data class Life(val game: LifeGame) : TvScreen
 
     /** En modo RANDOM la TV no muestra los segundos (solo los usa para el tic-tac y el buzzer). */
     @Serializable @SerialName("timer")

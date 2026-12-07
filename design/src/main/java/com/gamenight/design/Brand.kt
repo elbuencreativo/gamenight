@@ -63,7 +63,7 @@ fun BrandRow(textSize: TextUnit, modifier: Modifier = Modifier, color: Color = N
     }
 }
 
-enum class ToolGlyph { COUNTER, SLOT, DICE, TIMER }
+enum class ToolGlyph { COUNTER, SLOT, DICE, TIMER, LIFE }
 
 /** Íconos de línea fina y dorada para las herramientas (sin emojis). */
 @Composable
@@ -87,6 +87,15 @@ fun ToolIcon(glyph: ToolGlyph, size: Dp, modifier: Modifier = Modifier, color: C
             ToolGlyph.DICE -> {
                 drawPath(path(k, 16f, 4f, 27f, 10.5f, 27f, 21.5f, 16f, 28f, 5f, 21.5f, 5f, 10.5f), color, style = st)
                 drawPath(path(k, 16f, 10f, 22f, 20f, 10f, 20f), color, style = st)
+            }
+            ToolGlyph.LIFE -> { // escudo con una línea de vida
+                drawPath(Path().apply {
+                    moveTo(16f * k, 4f * k); lineTo(26f * k, 8f * k); lineTo(26f * k, 15f * k)
+                    cubicTo(26f * k, 22f * k, 21f * k, 26f * k, 16f * k, 28.5f * k)
+                    cubicTo(11f * k, 26f * k, 6f * k, 22f * k, 6f * k, 15f * k); lineTo(6f * k, 8f * k); close()
+                }, color, style = st)
+                drawPath(Path().apply { moveTo(9.5f * k, 16f * k); lineTo(13f * k, 16f * k); lineTo(15f * k, 12f * k); lineTo(17.5f * k, 20f * k); lineTo(19.5f * k, 16f * k); lineTo(22.5f * k, 16f * k) },
+                    color, style = Stroke(1.4f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             ToolGlyph.TIMER -> {
                 drawCircle(color, 9f * k, Offset(16f * k, 18f * k), style = st)

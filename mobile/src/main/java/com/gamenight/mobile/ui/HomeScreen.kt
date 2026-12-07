@@ -66,6 +66,11 @@ fun HomeScreen(app: GameNightApp, state: ToolsState, nav: Nav) {
                 ToolTile(ToolGlyph.DICE, "Dados", "d4 a d20 con modificador", null, Modifier.weight(1f)) { nav.go(Route.Dice) }
                 ToolTile(ToolGlyph.TIMER, "Reloj de turno", "Fijo o aleatorio con buzzer", null, Modifier.weight(1f)) { nav.go(Route.Timer) }
             }
+            Spacer(Modifier.height(10.dp))
+            ToolTile(ToolGlyph.LIFE, "Vida (Magic)", "2 a 4 jugadores con daño de comandante",
+                state.life?.let { "En curso · ${it.players.size}" }, Modifier.fillMaxWidth()) {
+                nav.go(if (state.life != null) Route.Life else Route.LifeSetup)
+            }
             (update as? UpdateUiState.Available)?.let {
                 Spacer(Modifier.height(14.dp))
                 SubtleGlass(Modifier.fillMaxWidth().clickable { nav.go(Route.Settings) }, gold = true, corner = 14.dp) {

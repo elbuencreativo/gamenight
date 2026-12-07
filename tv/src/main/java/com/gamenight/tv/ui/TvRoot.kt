@@ -142,6 +142,7 @@ private fun ScreenFor(
         is TvScreen.Podium -> PodiumScreen(screen)
         is TvScreen.FirstPlayer -> SlotScreen(screen, spin) { sounds?.tick() }
         is TvScreen.Dice -> DiceScreen(screen, diceNonce)
+        is TvScreen.Life -> LifeScreen(screen, flash)
         is TvScreen.Timer -> TimerScreen(screen, timerSounds, onTick = { tock -> sounds?.tick(tock) }, onBuzzer = { sounds?.play(Clip.BUZZER, true) })
     }
 }
@@ -177,5 +178,6 @@ fun screenKey(ui: TvUiState): String = when (ui) {
         is TvScreen.FirstPlayer -> "first_player"
         is TvScreen.Dice -> "dice"
         is TvScreen.Timer -> "timer"
+        is TvScreen.Life -> "life"
     }
 }

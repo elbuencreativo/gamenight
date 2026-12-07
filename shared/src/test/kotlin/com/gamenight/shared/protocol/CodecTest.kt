@@ -21,6 +21,7 @@ class CodecTest {
             Snapshot(TvScreen.FirstPlayer(listOf(ana), "a")),
             Snapshot(TvScreen.Dice(listOf(DieKind.D6, DieKind.D20), -2, DiceRoll(listOf(DieResult(DieKind.D6, 4), DieResult(DieKind.D20, 17)), -2, 19))),
             Snapshot(TvScreen.Timer(TimerMode.RANDOM, TimerPhase.RUNNING, 21_000, 33_000, 3)),
+            Snapshot(TvScreen.Life(com.gamenight.shared.tools.newLifeGame(listOf("A", "B"), listOf(1, 2), 40).change(0, 5, 1))),
             Snapshot(null),
             ScoreChanged("a", -5), LeadChanged("a"), SlotSpin("a"), DiceRolled(42), Settings(true, false, true),
             Paired("dev", "Sala"), Rejected(RejectReason.PROTOCOL_MISMATCH), AwaitingConfirmation,
