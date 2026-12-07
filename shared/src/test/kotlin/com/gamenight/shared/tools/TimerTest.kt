@@ -17,15 +17,22 @@ class TimerTest {
         assertTrue(tickIntervalMs(0.8f) < tickIntervalMs(0.3f))
     }
 
-    @Test fun fixedMode_ticksOnlyLast10Seconds() {
-        assertEquals(false, shouldTick(TimerMode.FIXED, remainingMs = 30_000, totalMs = 60_000))
-        assertEquals(true, shouldTick(TimerMode.FIXED, remainingMs = 9_000, totalMs = 60_000))
-        assertEquals(true, shouldTick(TimerMode.RANDOM, remainingMs = 30_000, totalMs = 40_000))
+    @Test fun tickTock_alternates() {
+        assertEquals(false, isTock(0)); assertEquals(true, isTock(1)); assertEquals(false, isTock(2))
     }
 
-    @Test fun tickTock_everySecond_alternating() {
-        assertEquals(1_000L, TICK_PERIOD_MS)
-        assertEquals(false, isTock(0)); assertEquals(true, isTock(1)); assertEquals(false, isTock(2))
+    @Test fun tickSpeedsUpTowardTheEnd() {
+        assertEquals(1_000L, tickIntervalAt(remainingMs = 60_000, totalMs = 60_000)) // empieza a 1 por segundo
+        assertEquals(1_000L, tickIntervalAt(30_000, 60_000))                         // primera mitad, igual
+        assertTrue(tickIntervalAt(20_000, 60_000) in 251L..999L)                     // segunda mitad, acelera
+        assertTrue(tickIntervalAt(8_000, 60_000) <= 500L)                            // últimos 10 s, rápido
+        assertEquals(250L, tickIntervalAt(1_000, 60_000))                            // al final, 4 por segundo
+        assertTrue(tickIntervalAt(15_000, 60_000) < tickIntervalAt(25_000, 60_000))
+    }
+
+    @Test fun shortRandomTurn_alsoAccelerates() {
+        assertTrue(tickIntervalAt(4_000, 20_000) <= 500L)
+        assertEquals(1_000L, tickIntervalAt(20_000, 20_000))
     }
 
     @Test fun clockLabel() {

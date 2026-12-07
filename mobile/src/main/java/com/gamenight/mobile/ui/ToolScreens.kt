@@ -69,13 +69,14 @@ import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.domain.ToolsState
 import com.gamenight.mobile.domain.defaultName
 import com.gamenight.shared.tools.DieKind
-import com.gamenight.shared.tools.TICK_PERIOD_MS
 import com.gamenight.shared.tools.TimerMode
 import com.gamenight.shared.tools.TimerPhase
 import com.gamenight.shared.tools.clockLabel
 import com.gamenight.shared.tools.isTock
-import com.gamenight.shared.tools.shouldTick
-import com.gamenight.shared.tools.tickIntervalMs
+import com.gamenight.shared.tools.tickIntervalAt
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -230,65 +231,74 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
     val t = state.timer
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(t.phase, t.markAt) { while (t.phase == TimerPhase.RUNNING) { now = System.currentTimeMillis(); delay(50) }; now = System.currentTimeMillis() }
-    // Sin TV, el tic-tac y el buzzer suenan en el celular.
+    // Sin TV, el tic-tac (que se acelera al final) y el buzzer suenan en el celular.
     val phoneSounds = settings.timerSounds && !tvConnected
     LaunchedEffect(t.phase, t.markAt, phoneSounds) {
         if (t.phase != TimerPhase.RUNNING || !phoneSounds) return@LaunchedEffect
         var i = 0
-        delay(t.remainingAt(System.currentTimeMillis()) % TICK_PERIOD_MS)
         while (true) {
             val rem = t.remainingAt(System.currentTimeMillis())
             if (rem <= 50) break
-            if (shouldTick(t.mode, rem, t.totalMs)) app.sounds.tick(isTock(i))
-            i++; delay(TICK_PERIOD_MS)
+            app.sounds.tick(isTock(i)); i++
+            delay(tickIntervalAt(rem, t.totalMs).coerceAtMost(rem))
         }
     }
     LaunchedEffect(t.phase, t.turn) { if (t.phase == TimerPhase.EXPIRED && phoneSounds) app.sounds.buzzer() }
     var secondsText by remember(t.fixedSeconds) { mutableStateOf(t.fixedSeconds.toString()) }
     val remaining = t.remainingAt(now)
-    val elapsed = if (t.totalMs > 0) 1f - remaining.toFloat() / t.totalMs else 0f
-    val flash = rememberInfiniteTransition(label = "flash").animateFloat(0f, 1f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "f")
-    Page("Reloj de turno", nav, bottomBar = {
-        Column(Modifier.background(Neon.Bg0.copy(alpha = 0.92f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            NeonPrimaryButton(if (t.turn == 0) "Empezar" else "Siguiente turno", app.tools::nextTurn, Modifier.fillMaxWidth(), height = 88.dp)
-            OutlinedButton(onClick = app.tools::stopTimer, Modifier.fillMaxWidth().height(48.dp),
-                enabled = t.phase == TimerPhase.RUNNING || t.phase == TimerPhase.EXPIRED) { Text("Detener contador") }
-        }
-    }) { pad ->
-        PageColumn(pad) {
+    val running = t.phase == TimerPhase.RUNNING
+    val expired = t.phase == TimerPhase.EXPIRED
+    val left = if (t.totalMs > 0) remaining.toFloat() / t.totalMs else 1f
+    val blink = rememberInfiniteTransition(label = "blink").animateFloat(0.45f, 1f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "b")
+    Page("Reloj de turno", nav) { pad ->
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(t.mode == TimerMode.FIXED, { app.tools.setTimerMode(TimerMode.FIXED) }, label = { Text("⏱ Fijo") })
-                FilterChip(t.mode == TimerMode.RANDOM, { app.tools.setTimerMode(TimerMode.RANDOM) }, label = { Text("🎲 Aleatorio") })
+                FilterChip(t.mode == TimerMode.FIXED, { app.tools.setTimerMode(TimerMode.FIXED) }, label = { Text("Fijo") })
+                FilterChip(t.mode == TimerMode.RANDOM, { app.tools.setTimerMode(TimerMode.RANDOM) }, label = { Text("Aleatorio") })
                 Spacer(Modifier.weight(1f))
                 FilterChip(settings.timerSounds, { scope.launch { app.settingsStore.setTimerSounds(!settings.timerSounds) } },
                     label = { Text(if (settings.timerSounds) "🔊 Sonido" else "🔇 Sonido") })
             }
             if (t.mode == TimerMode.FIXED) {
-                OutlinedTextField(secondsText, { v -> secondsText = v.filter(Char::isDigit).take(4); secondsText.toIntOrNull()?.let(app.tools::setFixedSeconds) },
-                    Modifier.fillMaxWidth(), label = { Text("Duración del turno (segundos)") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(30, 60, 90, 120).forEach { s -> FilterChip(t.fixedSeconds == s, { secondsText = "$s"; app.tools.setFixedSeconds(s) }, label = { Text("$s s") }) }
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(secondsText, { v -> secondsText = v.filter(Char::isDigit).take(4); secondsText.toIntOrNull()?.let(app.tools::setFixedSeconds) },
+                        Modifier.width(110.dp), label = { Text("Segundos") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    listOf(30, 60, 90).forEach { s -> FilterChip(t.fixedSeconds == s, { secondsText = "$s"; app.tools.setFixedSeconds(s) }, label = { Text("$s s") }) }
                 }
             } else {
-                Text("Cada turno dura entre 15 y 45 segundos. Nadie sabe cuánto queda: solo el tic-tac… y el buzzer.", color = Neon.Muted)
+                Text("Entre 15 y 45 s al azar. Nadie sabe cuánto queda.", fontSize = 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 8.dp))
             }
-            Spacer(Modifier.height(12.dp))
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (t.turn > 0) Text("Turno ${t.turn}", color = Neon.Muted)
-                when {
-                    t.phase == TimerPhase.EXPIRED -> Text("¡TIEMPO!", fontSize = 64.sp, fontWeight = FontWeight.Black, color = Neon.Loss,
-                        modifier = Modifier.alpha(0.5f + 0.5f * flash.value))
-                    t.mode == TimerMode.FIXED -> if (remaining <= 10_000 && t.phase == TimerPhase.RUNNING)
-                        Text(clockLabel(remaining), fontSize = 96.sp, fontWeight = FontWeight.Black, color = Neon.Loss) else GradientText(clockLabel(remaining), 96.sp)
-                    t.phase == TimerPhase.RUNNING -> {
-                        val period = tickIntervalMs(elapsed).toFloat()
-                        val pulse = 0.5f + 0.5f * kotlin.math.abs(sin(now / period * Math.PI.toFloat()))
-                        Box(Modifier.fillMaxWidth(0.85f).height(36.dp).alpha(pulse).background(Neon.PrimaryGradient, RoundedCornerShape(18.dp)))
+            Spacer(Modifier.weight(1f))
+            // Botón principal: un círculo grande al centro; tocarlo pasa al siguiente turno.
+            Box(Modifier.size(270.dp).clip(CircleShape).clickable(onClick = app.tools::nextTurn), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(14f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawCircle(Neon.Bg1, radius = size.minDimension / 2)
+                    drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, style = stroke)
+                    val ringColor = when { expired -> Neon.Loss; t.mode == TimerMode.FIXED && running && remaining <= 10_000 -> Neon.Loss; else -> Neon.Champagne }
+                    when {
+                        expired -> drawArc(ringColor.copy(alpha = blink.value), 0f, 360f, false, style = stroke)
+                        t.mode == TimerMode.FIXED -> drawArc(ringColor, -90f, 360f * left, false, style = stroke)
+                        running -> drawArc(ringColor.copy(alpha = blink.value), 0f, 360f, false, style = stroke)
+                        else -> drawArc(ringColor.copy(alpha = 0.6f), 0f, 360f, false, style = stroke)
                     }
-                    else -> Text("Listo", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (t.turn > 0) Text("TURNO ${t.turn}", fontSize = 11.sp, letterSpacing = 3.sp, color = Neon.Muted)
+                    when {
+                        expired -> Text("¡TIEMPO!", fontSize = 40.sp, fontWeight = FontWeight.Black, color = Neon.Loss, modifier = Modifier.alpha(blink.value))
+                        t.mode == TimerMode.FIXED -> Text(clockLabel(remaining), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold,
+                            color = if (running && remaining <= 10_000) Neon.Loss else Neon.Text)
+                        running -> Text("· · ·", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = Neon.Champagne, modifier = Modifier.alpha(blink.value))
+                        else -> Text("Listo", fontSize = 40.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+                    }
+                    Text(if (t.turn == 0) "Toca para empezar" else "Toca: siguiente turno", fontSize = 12.sp, color = Neon.ChampagneLight,
+                        modifier = Modifier.padding(top = 6.dp))
                 }
             }
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = app.tools::stopTimer, Modifier.padding(bottom = 20.dp), enabled = running || expired) { Text("Detener contador") }
         }
     }
 }

@@ -37,10 +37,8 @@ import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.tools.TimerMode
 import com.gamenight.shared.tools.TimerPhase
 import com.gamenight.shared.tools.clockLabel
-import com.gamenight.shared.tools.shouldTick
-import com.gamenight.shared.tools.tickIntervalMs
-import com.gamenight.shared.tools.TICK_PERIOD_MS
 import com.gamenight.shared.tools.isTock
+import com.gamenight.shared.tools.tickIntervalAt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
@@ -60,17 +58,15 @@ fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: (tock: Boolean) -> U
     val flash = remember { Animatable(0f) }
 
     LaunchedEffect(s) { while (running && now - receivedAt < s.remainingMs + 500) { now = System.currentTimeMillis(); delay(50) } }
-    // Tic-tac: un sonido por segundo ("tic", "toc"…), alineado al segundo restante
+    // Tic-tac que se acelera hacia el final (más drama), alternando "tic" y "toc"
     LaunchedEffect(s, sounds) {
         if (!running || !sounds) return@LaunchedEffect
         var i = 0
-        delay((s.remainingMs % TICK_PERIOD_MS).let { if (it == 0L) 0 else it })
         while (true) {
             val rem = s.remainingMs - (System.currentTimeMillis() - receivedAt)
             if (rem <= 50) break
-            if (shouldTick(s.mode, rem, s.totalMs)) onTick(isTock(i))
-            i++
-            delay(TICK_PERIOD_MS)
+            onTick(isTock(i)); i++
+            delay(tickIntervalAt(rem, s.totalMs).coerceAtMost(rem))
         }
     }
     // Buzzer y destello una sola vez por turno
@@ -96,7 +92,7 @@ fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: (tock: Boolean) -> U
                 }
                 running -> {
                     // Pulso: la frecuencia sube con el tiempo transcurrido (sin mostrar cuánto queda)
-                    val period = tickIntervalMs(elapsedFrac).toFloat()
+                    val period = tickIntervalAt(remaining, s.totalMs).toFloat()
                     val pulse = 0.55f + 0.45f * sin(now / period * Math.PI.toFloat()).let { if (it < 0) -it else it }
                     TvText("¿Cuánto queda? Nadie lo sabe…", 34.sp, Palette.Text)
                     Box(Modifier.fillMaxWidth(0.75f).height(54.dp).padding(top = 24.dp).alpha(pulse)
