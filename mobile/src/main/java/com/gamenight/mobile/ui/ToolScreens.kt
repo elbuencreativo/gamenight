@@ -80,6 +80,7 @@ import androidx.compose.foundation.layout.width
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ---------------- Primer jugador ----------------
 
@@ -88,6 +89,7 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val names = remember { mutableStateListOf("", "", "") }
+    val saved by app.names.names.collectAsStateWithLifecycle()
     var spin by remember { mutableStateOf<Pair<String, Long>?>(null) }
     var revealed by remember { mutableStateOf<String?>(null) }
     val pop = remember { Animatable(0f) }
@@ -103,6 +105,7 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
             NeonPrimaryButton(if (spin == null) "Girar" else "Girar de nuevo", {
                 app.tools.setFirstPlayers(names.toList())
                 scope.launch {
+                    app.names.remember(names.toList())
                     app.tools.spin()
                     revealed = null
                     app.tools.state.value.first.winnerId?.let { spin = it to System.nanoTime() }
@@ -136,8 +139,7 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
                     }
                 }
                 items(names.size) { i ->
-                    OutlinedTextField(names[i], { names[i] = it.take(20) }, Modifier.fillMaxWidth(),
-                        label = { Text("Nombre (opcional)") }, placeholder = { Text(defaultName(i)) }, singleLine = true)
+                    NameField(names[i], { names[i] = it }, defaultName(i), saved, names.filterIndexed { k, _ -> k != i }, Modifier.fillMaxWidth())
                 }
             }
         }

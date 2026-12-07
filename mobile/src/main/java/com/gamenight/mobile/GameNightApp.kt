@@ -39,12 +39,15 @@ class GameNightApp : Application() {
         private set
     lateinit var sounds: com.gamenight.mobile.audio.PhoneSounds
         private set
+    lateinit var names: com.gamenight.mobile.data.NameMemory
+        private set
 
     override fun onCreate() {
         super.onCreate()
         tools = ToolsController(CounterDataStore(this), appScope)
         settingsStore = SettingsStore(this)
         sounds = com.gamenight.mobile.audio.PhoneSounds(this)
+        names = com.gamenight.mobile.data.NameMemory(this, appScope)
         tvLink = TvLink(OkHttpTransport(), appScope)
         updates = UpdateController(GitHubUpdateSource(this, UpdateApp.MOBILE), installedVersionCode(this), appScope)
         updates.check()

@@ -62,6 +62,7 @@ import com.gamenight.shared.tools.LifeGame
 import com.gamenight.shared.tools.StartingLifeOptions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ---------------- Configuración ----------------
 
@@ -70,8 +71,11 @@ fun LifeSetupScreen(app: GameNightApp, nav: Nav) {
     val names = remember { mutableStateListOf("", "", "", "") }
     var count by remember { mutableIntStateOf(4) }
     var start by remember { mutableIntStateOf(40) }
+    val saved by app.names.names.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     Page("Vida (Magic)", nav, bottomBar = {
         NeonPrimaryButton("Empezar", {
+            scope.launch { app.names.remember(names.take(count)) }
             app.tools.startLife(names.take(count), start)
             nav.reset(Route.Life)
         }, Modifier.fillMaxWidth().padding(16.dp), height = 60.dp)
@@ -93,8 +97,7 @@ fun LifeSetupScreen(app: GameNightApp, nav: Nav) {
                 Text("Pierde quien llega a 0 o recibe 21 de daño de un mismo comandante.", fontSize = 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
             }
             items(count) { i ->
-                OutlinedTextField(names[i], { names[i] = it.take(16) }, Modifier.fillMaxWidth(),
-                    label = { Text("Nombre (opcional)") }, placeholder = { Text(defaultName(i)) }, singleLine = true)
+                NameField(names[i], { names[i] = it }, defaultName(i), saved, names.take(count).filterIndexed { k, _ -> k != i }, Modifier.fillMaxWidth(), maxLength = 16)
             }
         }
     }

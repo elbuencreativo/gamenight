@@ -67,6 +67,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
 import com.gamenight.shared.rules.placements
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private class DraftPlayer(name: String, color: Long, score: String) {
     var name by mutableStateOf(name)
@@ -98,6 +99,7 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
     val scope = rememberCoroutineScope()
     val drafts = remember { mutableStateListOf(DraftPlayer("", DefaultPlayerColors[0], "0"), DraftPlayer("", DefaultPlayerColors[1], "0")) }
     var initial by remember { mutableStateOf("") }
+    val saved by app.names.names.collectAsStateWithLifecycle()
     fun resize(n: Int) {
         while (drafts.size < n) drafts += DraftPlayer("", DefaultPlayerColors[drafts.size % DefaultPlayerColors.size], initial.ifEmpty { "0" })
         while (drafts.size > n) drafts.removeAt(drafts.lastIndex)
@@ -105,6 +107,7 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
     Page("Contador de puntos", nav, bottomBar = {
         NeonPrimaryButton("Empezar", {
             scope.launch {
+                app.names.remember(drafts.map { it.name })
                 app.tools.startCounter(drafts.map { SetupPlayer(it.name, it.color, it.score.toIntOrNull() ?: 0) })
                 nav.reset(Route.Counter)
             }
@@ -133,8 +136,8 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
                 GlassCard(Modifier.fillMaxWidth(), tint = Color(d.color).copy(alpha = 0.10f)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(d.name, { d.name = it.take(20) }, Modifier.weight(1f), label = { Text("Nombre del jugador") },
-                                placeholder = { Text(defaultName(i)) }, singleLine = true)
+                            NameField(d.name, { d.name = it }, defaultName(i), saved, drafts.filter { it !== d }.map { it.name }, Modifier.weight(1f),
+                                label = "Nombre del jugador")
                             OutlinedTextField(d.score, { d.score = it.filter { c -> c.isDigit() || c == '-' }.take(6) }, Modifier.width(96.dp),
                                 label = { Text("Puntos") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                         }
