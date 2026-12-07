@@ -12,6 +12,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Mientras GameNight está abierto en pantalla, el celular no se duerme (se apaga normal al salir de la app).
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         useFullMotion() // animaciones a velocidad normal aunque el celular las tenga reducidas
         // Permiso para la notificación "GameNight conectado a la TV" (Android 13+); sin él la conexión igual se mantiene.
         if (android.os.Build.VERSION.SDK_INT >= 33 &&

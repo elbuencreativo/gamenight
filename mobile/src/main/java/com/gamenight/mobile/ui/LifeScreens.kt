@@ -122,11 +122,6 @@ fun LifeScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, nav:
     val view = LocalView.current
     val game = state.life
     if (game == null) { LaunchedEffect(Unit) { nav.reset(Route.LifeSetup) }; return }
-    DisposableEffect(Unit) {
-        val w = (view.context as? android.app.Activity)?.window
-        w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    }
     val cmdMode = remember { mutableStateMapOf<Int, Int>() }
     var menu by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }

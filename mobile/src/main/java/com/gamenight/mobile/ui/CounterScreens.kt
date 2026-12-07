@@ -163,11 +163,6 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
     val view = LocalView.current
     val c = state.counter
     if (!c.started) { CounterSetupScreen(app, nav); return }
-    DisposableEffect(Unit) {
-        val w = (view.context as? android.app.Activity)?.window
-        w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    }
     var shownPodium by remember { mutableStateOf<List<Placement>?>(null) }
     shownPodium?.let { podium ->
         PhonePodium(podium, c.players, onBack = { shownPodium = null; app.tools.dismissPodium() },
