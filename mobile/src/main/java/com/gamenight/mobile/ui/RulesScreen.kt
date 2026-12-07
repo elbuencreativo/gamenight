@@ -42,13 +42,15 @@ import com.gamenight.design.SubtleGlass
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.rules.RulesResult
+import com.gamenight.mobile.rules.askWithFallback
+import com.gamenight.shared.rulesai.RulesProvider
 import com.gamenight.shared.rulesai.RulesAnswer
 import com.gamenight.shared.tools.capitalizeFirst
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.coroutines.launch
 
-/** Buscador de reglas: el juego y la pregunta van a Gemini (con búsqueda de Google); muestra la respuesta y sus fuentes. */
+/** Buscador de reglas: primero Gemini (con búsqueda de Google y fuentes); si se queda sin cuota, Groq (sin fuentes). */
 @Composable
 fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     val scope = rememberCoroutineScope()
@@ -59,14 +61,13 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     var loading by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<RulesAnswer?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    val key = settings.geminiKey
     Page("Reglas", nav) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (key == null) {
+            if (settings.geminiKey == null && settings.groqKey == null) {
                 SubtleGlass(Modifier.fillMaxWidth(), gold = true) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Falta tu clave de Gemini", fontWeight = FontWeight.SemiBold, color = Neon.Text)
-                        Text("Créala gratis en aistudio.google.com (Get API key) y pégala en Ajustes. Queda guardada solo en este celular.",
+                        Text("Falta una clave de IA", fontWeight = FontWeight.SemiBold, color = Neon.Text)
+                        Text("Crea una clave gratis de Gemini (aistudio.google.com) o de Groq (console.groq.com) y pégala en Ajustes. Queda guardada solo en este celular.",
                             fontSize = 13.sp, color = Neon.Muted)
                         OutlinedButton(onClick = { nav.go(Route.Settings) }) { Text("Ir a Ajustes") }
                     }
@@ -81,7 +82,7 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 loading = true; error = null; answer = null
                 scope.launch {
                     app.games.remember(listOf(game))
-                    when (val r = app.gemini.ask(key, game, question)) {
+                    when (val r = askWithFallback(settings.geminiKey, settings.groqKey, { app.gemini.ask(it, game, question) }, { app.groq.ask(it, game, question) })) {
                         is RulesResult.Ok -> answer = r.answer
                         is RulesResult.Error -> error = r.message
                     }
@@ -90,7 +91,7 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             }, Modifier.fillMaxWidth(), enabled = !loading && game.isNotBlank() && question.isNotBlank())
             if (loading) {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(0.3f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "a")
-                Text("Gemini está revisando las reglas…", color = Neon.ChampagneLight, modifier = Modifier.alpha(pulse))
+                Text("Revisando las reglas…", color = Neon.ChampagneLight, modifier = Modifier.alpha(pulse))
             }
             error?.let { Text(it, color = Neon.Loss) }
             answer?.let { a ->
@@ -99,6 +100,10 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                         Text("RESPUESTA", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Champagne)
                         Spacer(Modifier.height(8.dp))
                         Text(a.text, fontSize = 15.sp, lineHeight = 22.sp, color = Neon.Text)
+                        if (a.provider == RulesProvider.GROQ) {
+                            Spacer(Modifier.height(12.dp))
+                            Text("Sin fuentes: respuesta del conocimiento del modelo (Groq).", fontSize = 12.sp, color = Neon.Muted)
+                        }
                         if (a.sources.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
                             Text("FUENTES", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Muted)
@@ -117,12 +122,12 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     }
 }
 
-/** Campo de la clave de Gemini en Ajustes: oculta, guardada solo en este celular. */
+/** Campo de una clave de IA en Ajustes: oculta, guardada solo en este celular. */
 @Composable
-fun GeminiKeyField(current: String?, onSave: (String?) -> Unit) {
+fun ApiKeyField(current: String?, emptyHint: String, onSave: (String?) -> Unit) {
     var text by remember(current) { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (current == null) "Sin clave. Créala gratis en aistudio.google.com (Get API key)." else "Clave guardada en este celular (…${current.takeLast(4)}).",
+        Text(if (current == null) emptyHint else "Clave guardada en este celular (…${current.takeLast(4)}).",
             fontSize = 12.sp, color = Neon.Muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(text, { text = it.trim() }, Modifier.weight(1f), label = { Text(if (current == null) "Pega tu clave" else "Reemplazar clave") },

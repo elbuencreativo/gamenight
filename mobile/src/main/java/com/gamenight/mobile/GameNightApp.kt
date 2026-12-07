@@ -44,6 +44,7 @@ class GameNightApp : Application() {
     lateinit var games: com.gamenight.mobile.data.NameMemory
         private set
     val gemini = com.gamenight.mobile.rules.GeminiClient()
+    val groq = com.gamenight.mobile.rules.GroqClient()
 
     override fun onCreate() {
         super.onCreate()

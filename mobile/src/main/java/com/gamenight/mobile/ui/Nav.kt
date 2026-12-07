@@ -1,5 +1,8 @@
 package com.gamenight.mobile.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,9 +122,9 @@ fun Page(
 
 /** Columna con margen estándar para el contenido de una [Page]. */
 @Composable
-fun PageColumn(padding: PaddingValues, content: @Composable () -> Unit) {
+fun PageColumn(padding: PaddingValues, scroll: Boolean = false, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().padding(padding).let { if (scroll) it.verticalScroll(rememberScrollState()) else it }.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }

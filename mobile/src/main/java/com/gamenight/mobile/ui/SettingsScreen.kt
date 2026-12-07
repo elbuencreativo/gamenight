@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -24,7 +26,7 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     val scope = rememberCoroutineScope()
     val s = app.settingsStore
     Page("Ajustes", nav) { pad ->
-        PageColumn(pad) {
+        PageColumn(pad, scroll = true) {
             Text("TV", style = MaterialTheme.typography.titleMedium)
             Text(settings.tvName?.let { "Emparejada con $it" } ?: "Sin TV emparejada", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
@@ -33,13 +35,17 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             SettingSwitch("Sonidos del reloj", "Tic-tac que se acelera y buzzer al llegar a cero.", settings.timerSounds) { scope.launch { s.setTimerSounds(it) } }
             Text("Celular", style = MaterialTheme.typography.titleMedium)
             SettingSwitch("Vibración", "Confirma los puntos y la ruleta.", settings.haptics) { scope.launch { s.setHaptics(it) } }
-            Text("Buscador de reglas (Gemini)", style = MaterialTheme.typography.titleMedium)
-            GeminiKeyField(settings.geminiKey) { k -> scope.launch { app.settingsStore.setGeminiKey(k) } }
+            Text("Buscador de reglas", style = MaterialTheme.typography.titleMedium)
+            Text("Gemini (busca en Google y muestra fuentes)", fontSize = 13.sp)
+            ApiKeyField(settings.geminiKey, "Sin clave. Créala gratis en aistudio.google.com (Get API key).") { k -> scope.launch { s.setGeminiKey(k) } }
+            Text("Groq (respaldo cuando Gemini se queda sin cuota; sin fuentes)", fontSize = 13.sp)
+            ApiKeyField(settings.groqKey, "Sin clave. Créala gratis en console.groq.com (API Keys).") { k -> scope.launch { s.setGroqKey(k) } }
             val saved by app.names.names.collectAsStateWithLifecycle()
             Text("Nombres guardados", style = MaterialTheme.typography.titleMedium)
             Text(if (saved.isEmpty()) "Todavía no hay nombres guardados." else saved.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (saved.isNotEmpty()) TextButton(onClick = { scope.launch { app.names.clear() } }) { Text("Borrar nombres guardados") }
             UpdateSection(app.updates)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
         }
     }
 }

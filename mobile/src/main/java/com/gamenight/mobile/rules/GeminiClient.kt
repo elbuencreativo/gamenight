@@ -15,7 +15,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 sealed interface RulesResult {
     data class Ok(val answer: RulesAnswer) : RulesResult
-    data class Error(val message: String) : RulesResult
+    /** [canFallBack]: falla pasajera (cuota, servidor caído) en la que conviene probar el respaldo. */
+    data class Error(val message: String, val canFallBack: Boolean = false) : RulesResult
 }
 
 /** Pregunta a Gemini con la clave del usuario (header x-goog-api-key, por HTTPS); prueba modelos si uno ya no existe. */
@@ -32,13 +33,13 @@ class GeminiClient(private val client: OkHttpClient = OkHttpClient.Builder().cal
                             404 -> null // modelo retirado: probar el siguiente
                             400 -> RulesResult.Error(if ("API key" in text) "La clave de Gemini no es válida; revísala en Ajustes" else "Gemini no entendió la pregunta")
                             401, 403 -> RulesResult.Error("La clave de Gemini no tiene permiso; revísala en Ajustes")
-                            429 -> RulesResult.Error("Se alcanzó el límite gratuito de Gemini; intenta en un rato")
-                            else -> RulesResult.Error("Gemini respondió ${r.code}; intenta de nuevo")
+                            429 -> RulesResult.Error("Se alcanzó el límite gratuito de Gemini; intenta en un rato", canFallBack = true)
+                            else -> RulesResult.Error("Gemini respondió ${r.code}; intenta de nuevo", canFallBack = r.code >= 500)
                         }
                     }
-            }.getOrElse { RulesResult.Error("No se pudo conectar con Gemini") }
+            }.getOrElse { RulesResult.Error("No se pudo conectar con Gemini", canFallBack = true) }
             if (result != null) return@withContext result
         }
-        RulesResult.Error("Ningún modelo de Gemini disponible")
+        RulesResult.Error("Ningún modelo de Gemini disponible", canFallBack = true)
     }
 }
