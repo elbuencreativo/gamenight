@@ -15,11 +15,11 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 
 private val Context.namesStore by preferencesDataStore("names")
-private val NAMES = stringPreferencesKey("recent_names")
 private val Codec = ListSerializer(String.serializer())
 
 /** Nombres usados antes (solo nombres), para sugerirlos y no tener que escribirlos siempre. */
-class NameMemory(private val context: Context, scope: CoroutineScope) {
+class NameMemory(private val context: Context, scope: CoroutineScope, keyName: String = "recent_names") {
+    private val NAMES = stringPreferencesKey(keyName)
     val names: StateFlow<List<String>> = context.namesStore.data
         .map { p -> p[NAMES]?.let { runCatching { GameNightJson.decodeFromString(Codec, it) }.getOrNull() } ?: emptyList() }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())

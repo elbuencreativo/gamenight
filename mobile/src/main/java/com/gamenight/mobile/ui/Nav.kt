@@ -37,7 +37,7 @@ import com.gamenight.mobile.link.LinkStatus
 
 enum class Route(val tool: Tool?) {
     Home(null), CounterSetup(Tool.COUNTER), Counter(Tool.COUNTER), FirstPlayer(Tool.FIRST_PLAYER),
-    Dice(Tool.DICE), Timer(Tool.TIMER), LifeSetup(Tool.LIFE), Life(Tool.LIFE), Settings(null), Pair(null)
+    Dice(Tool.DICE), Timer(Tool.TIMER), LifeSetup(Tool.LIFE), Life(Tool.LIFE), Rules(null), Settings(null), Pair(null)
 }
 
 /** Pila de navegación mínima. */
@@ -69,6 +69,7 @@ fun GameNightRoot(app: GameNightApp) {
         Route.Timer -> TimerScreen(app, state, settings, tvConnected, nav)
         Route.LifeSetup -> LifeSetupScreen(app, nav)
         Route.Life -> LifeScreen(app, state, settings, nav)
+        Route.Rules -> RulesScreen(app, settings, nav)
         Route.Settings -> SettingsScreen(app, settings, nav)
         Route.Pair -> PairScreen(app, nav)
     }

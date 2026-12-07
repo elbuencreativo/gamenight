@@ -41,6 +41,9 @@ class GameNightApp : Application() {
         private set
     lateinit var names: com.gamenight.mobile.data.NameMemory
         private set
+    lateinit var games: com.gamenight.mobile.data.NameMemory
+        private set
+    val gemini = com.gamenight.mobile.rules.GeminiClient()
 
     override fun onCreate() {
         super.onCreate()
@@ -48,6 +51,7 @@ class GameNightApp : Application() {
         settingsStore = SettingsStore(this)
         sounds = com.gamenight.mobile.audio.PhoneSounds(this)
         names = com.gamenight.mobile.data.NameMemory(this, appScope)
+        games = com.gamenight.mobile.data.NameMemory(this, appScope, "recent_games")
         tvLink = TvLink(OkHttpTransport(), appScope)
         updates = UpdateController(GitHubUpdateSource(this, UpdateApp.MOBILE), installedVersionCode(this), appScope)
         updates.check()

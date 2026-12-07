@@ -33,6 +33,8 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             SettingSwitch("Sonidos del reloj", "Tic-tac que se acelera y buzzer al llegar a cero.", settings.timerSounds) { scope.launch { s.setTimerSounds(it) } }
             Text("Celular", style = MaterialTheme.typography.titleMedium)
             SettingSwitch("Vibración", "Confirma los puntos y la ruleta.", settings.haptics) { scope.launch { s.setHaptics(it) } }
+            Text("Buscador de reglas (Gemini)", style = MaterialTheme.typography.titleMedium)
+            GeminiKeyField(settings.geminiKey) { k -> scope.launch { app.settingsStore.setGeminiKey(k) } }
             val saved by app.names.names.collectAsStateWithLifecycle()
             Text("Nombres guardados", style = MaterialTheme.typography.titleMedium)
             Text(if (saved.isEmpty()) "Todavía no hay nombres guardados." else saved.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

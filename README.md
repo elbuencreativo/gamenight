@@ -2,12 +2,13 @@
 
 ![GameNight](branding/gamenight-banner.png)
 
-Caja de herramientas para la mesa de juegos: el **celular** (Android) controla y la **TV** (Google TV, "Teatro") lo muestra en grande. Cinco herramientas:
+Caja de herramientas para la mesa de juegos: el **celular** (Android) controla y la **TV** (Google TV, "Teatro") lo muestra en grande. Seis herramientas:
 
 - **Contador de puntos:** jugadores con nombre, color y puntaje inicial; +1 +2 +5 +10 +50 y negativos; fin de la partida con podio.
 - **Primer jugador:** tragaperras en la TV.
 - **Tirar dados:** d4–d20 con modificador; los dados ruedan en la TV.
 - **Reloj de turno:** cuenta regresiva fija o aleatoria (15–45 s, sin mostrar los segundos) con tic-tac que se acelera al final y buzzer.
+- **Reglas:** pregúntale a Gemini una regla de un juego; responde en español con fuentes de la web. Necesita tu clave de [Google AI Studio](https://aistudio.google.com) pegada en Ajustes del celular (queda solo en el teléfono; nunca en el repositorio ni en el APK).
 - **Vida (Magic):** de 2 a 4 jugadores con nombre, vida inicial 20/30/40 y daño de comandante (que también resta vida); eliminación a 0 de vida o con 21 de un mismo comandante.
 
 Funciona en la red local, sin cuentas ni nube, y no guarda historial. No se publica en Play Store: se instala desde [GitHub Releases](https://github.com/elbuencreativo/gamenight/releases/latest) o por ADB, y cada app busca sus propias actualizaciones.

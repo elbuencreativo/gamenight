@@ -18,6 +18,7 @@ data class AppSettings(
     val tvPort: Int? = null,
     val deviceToken: String? = null,
     val timerSounds: Boolean = true,
+    val geminiKey: String? = null,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -30,6 +31,7 @@ class SettingsStore(private val context: Context) {
             haptics = p[HAPTICS] ?: true,
             tvName = p[TV_NAME], tvHost = p[TV_HOST], tvPort = p[TV_PORT], deviceToken = p[DEVICE_TOKEN],
             timerSounds = p[TIMER_SOUNDS] ?: true,
+            geminiKey = p[GEMINI_KEY]?.ifBlank { null },
         )
     }
 
@@ -37,6 +39,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setSounds(v: Boolean) = context.dataStore.edit { it[SOUNDS] = v }
     suspend fun setHaptics(v: Boolean) = context.dataStore.edit { it[HAPTICS] = v }
     suspend fun setTimerSounds(v: Boolean) = context.dataStore.edit { it[TIMER_SOUNDS] = v }
+    suspend fun setGeminiKey(v: String?) = context.dataStore.edit { if (v.isNullOrBlank()) it.remove(GEMINI_KEY) else it[GEMINI_KEY] = v.trim() }
 
     suspend fun saveTv(name: String, host: String, port: Int, deviceToken: String) = context.dataStore.edit {
         it[TV_NAME] = name; it[TV_HOST] = host; it[TV_PORT] = port; it[DEVICE_TOKEN] = deviceToken
@@ -55,5 +58,6 @@ class SettingsStore(private val context: Context) {
         val TV_PORT = intPreferencesKey("tv_port")
         val DEVICE_TOKEN = stringPreferencesKey("device_token")
         val TIMER_SOUNDS = booleanPreferencesKey("timer_sounds")
+        val GEMINI_KEY = stringPreferencesKey("gemini_key")
     }
 }
