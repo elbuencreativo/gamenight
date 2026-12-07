@@ -74,14 +74,14 @@ fun HomeScreen(app: GameNightApp, state: ToolsState, nav: Nav) {
                 }
                 ToolTile(ToolGlyph.RULES, "Reglas", "Pregúntale a Gemini una regla", null, Modifier.weight(1f)) { nav.go(Route.Rules) }
             }
-            (update as? UpdateUiState.Available)?.let {
+            homeUpdateBar(update)?.let { bar ->
                 Spacer(Modifier.height(14.dp))
-                SubtleGlass(Modifier.fillMaxWidth().clickable { nav.go(Route.Settings) }, gold = true, corner = 14.dp) {
+                SubtleGlass(Modifier.fillMaxWidth().clickable(enabled = bar.tappable) { if (update is UpdateUiState.Failed || update is UpdateUiState.Installing) app.updates.check() else app.updates.install() }, gold = true, corner = 14.dp) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Nueva versión ", fontSize = 12.sp, color = Neon.Text)
-                        Text(it.info.versionName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
+                        Text("${bar.label} ", fontSize = 12.sp, color = Neon.Text)
+                        Text(bar.version, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
                         Spacer(Modifier.weight(1f))
-                        Text("Actualizar →", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
+                        Text(if (bar.tappable) "${bar.action} →" else bar.action, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
                     }
                 }
             }
@@ -132,4 +132,16 @@ fun linkLabel(s: LinkStatus): String = when (s) {
     LinkStatus.AWAITING_TV_CONFIRMATION -> "Acepta en la TV"
     LinkStatus.REJECTED -> "La TV rechazó la conexión"
     LinkStatus.UNPAIRED -> "Sin TV emparejada"
+}
+
+/** Barra de actualización del inicio: tocarla instala directo (descarga, verifica y abre el instalador). */
+internal data class HomeUpdateBar(val label: String, val version: String, val action: String, val tappable: Boolean)
+
+internal fun homeUpdateBar(s: UpdateUiState): HomeUpdateBar? = when (s) {
+    is UpdateUiState.Available -> HomeUpdateBar("Nueva versión", s.info.versionName, "Instalar", true)
+    is UpdateUiState.NeedsPermission -> HomeUpdateBar("Permite instalar desde GameNight", s.info.versionName, "Reintentar", true)
+    is UpdateUiState.Downloading -> HomeUpdateBar("Descargando", s.info.versionName, "…", false)
+    is UpdateUiState.Installing -> HomeUpdateBar("Instalador abierto", s.info.versionName, "Reintentar", true)
+    is UpdateUiState.Failed -> HomeUpdateBar("No se pudo actualizar", "", "Reintentar", true)
+    else -> null
 }
