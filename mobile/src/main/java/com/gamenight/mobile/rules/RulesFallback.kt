@@ -16,3 +16,11 @@ suspend fun askWithFallback(
     val first = gemini(geminiKey)
     return if (first is RulesResult.Error && first.canFallBack && !groqKey.isNullOrBlank()) groq(groqKey) else first
 }
+
+/** Valor que se calcula una sola vez aunque lo pidan Gemini y luego Groq (así la búsqueda en Tavily gasta un solo crédito). */
+class OnceSuspend<T>(private val compute: suspend () -> T) {
+    private var value: Any? = UNSET
+    @Suppress("UNCHECKED_CAST")
+    suspend fun get(): T = (if (value === UNSET) compute().also { value = it } else value) as T
+    private object UNSET
+}

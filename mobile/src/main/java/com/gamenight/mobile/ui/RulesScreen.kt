@@ -43,6 +43,7 @@ import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.rules.RulesResult
 import com.gamenight.mobile.rules.askWithFallback
+import com.gamenight.mobile.rules.OnceSuspend
 import com.gamenight.shared.rulesai.RulesProvider
 import com.gamenight.shared.rulesai.RulesAnswer
 import com.gamenight.shared.rulesai.RulesBlock
@@ -93,10 +94,9 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 loading = true; error = null; answer = null
                 scope.launch {
                     app.games.remember(listOf(game))
-                    when (val r = askWithFallback(settings.geminiKey, settings.groqKey, { app.gemini.ask(it, game, question) }, { k ->
-                        val web = settings.tavilyKey?.let { app.tavily.search(it, tavilyQuery(game, question)) }.orEmpty()
-                        app.groq.ask(k, game, question, web)
-                    })) {
+                    val web = OnceSuspend { settings.tavilyKey?.let { app.tavily.search(it, tavilyQuery(game, question)) }.orEmpty() }
+                    when (val r = askWithFallback(settings.geminiKey, settings.groqKey,
+                        { app.gemini.ask(it, game, question, web::get) }, { app.groq.ask(it, game, question, web.get()) })) {
                         is RulesResult.Ok -> answer = r.answer
                         is RulesResult.Error -> error = r.message
                     }
@@ -151,11 +151,11 @@ private fun RulesAnswerCard(a: RulesAnswer, openUri: (String) -> Unit) {
                         modifier = Modifier.fillMaxWidth().clickable { openUri(s.uri) }.padding(vertical = 8.dp))
                 }
             }
-            if (a.provider == RulesProvider.GROQ && a.sources.isEmpty()) {
+            if (a.sources.isEmpty()) {
                 Spacer(Modifier.height(18.dp))
                 HorizontalDivider(color = Neon.Muted.copy(alpha = 0.2f))
                 Spacer(Modifier.height(12.dp))
-                Text("Sin fuentes: respuesta del conocimiento del modelo (Groq).", fontSize = 12.sp, color = Neon.Muted)
+                Text("Sin fuentes: respuesta del conocimiento del modelo (${if (a.provider == RulesProvider.GROQ) "Groq" else "Gemini"}).", fontSize = 12.sp, color = Neon.Muted)
             }
         }
     }

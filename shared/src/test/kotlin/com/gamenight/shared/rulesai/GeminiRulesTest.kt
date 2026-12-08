@@ -43,5 +43,23 @@ class GeminiRulesTest {
         assertNull(parseRulesAnswer("<html>"))
     }
 
-    @Test fun models_freeSearchModelFirst() = assertEquals("gemini-2.5-flash", GEMINI_MODELS.first())
+    @Test fun models_currentFlashFirst() = assertEquals("gemini-3.6-flash", GEMINI_MODELS.first())
+
+    @Test fun instruction_doesNotInviteHouseRules() {
+        assertTrue("No menciones reglas de la casa" in INSTRUCTION)
+        assertTrue("si hay variantes o reglas de la casa comunes" !in INSTRUCTION)
+    }
+
+    @Test fun request_withoutSearch_hasNoToolsAndCarriesWebResults() {
+        val results = listOf(WebResult("Reglamento", "https://a.com", "Solo con el jugador activo."))
+        val body = Json.parseToJsonElement(buildRulesRequest("Catan", "¿Comerciar?", search = false, results = results)).jsonObject
+        assertNull(body["tools"])
+        assertTrue("Solo con el jugador activo." in body.toString())
+        assertTrue("Resultados de búsqueda" in body.toString())
+    }
+
+    @Test fun answerWithoutGrounding_usesWebResultsAsSources() {
+        val a = parseRulesAnswer("""{"candidates":[{"content":{"parts":[{"text":"Sí."}]}}]}""", listOf(WebResult("T", "https://a.com", "c")))!!
+        assertEquals(listOf(RuleSource("T", "https://a.com")), a.sources)
+    }
 }

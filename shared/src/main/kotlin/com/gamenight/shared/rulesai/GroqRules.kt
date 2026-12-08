@@ -19,19 +19,13 @@ val GROQ_MODELS = listOf("openai/gpt-oss-120b", "openai/gpt-oss-20b")
 private const val GROQ_NOTE =
     " No tienes acceso a internet: responde con lo que sabes del reglamento y, si dudas, recomienda revisar el manual."
 
-private const val GROQ_SEARCH_NOTE =
-    " Te paso resultados de búsqueda web: básate en ellos, prefiere el reglamento oficial sobre foros y, si se contradicen o no " +
-        "responden la pregunta, dilo. No inventes reglas que no aparezcan."
-
 /** Con [results] (búsqueda web) Groq responde apoyado en ellos; sin resultados, de memoria. */
 fun buildGroqRequest(game: String, question: String, model: String, results: List<WebResult> = emptyList()): String = buildJsonObject {
     put("model", model)
     put("temperature", 0.2)
     putJsonArray("messages") {
-        add(buildJsonObject { put("role", "system"); put("content", INSTRUCTION + if (results.isEmpty()) GROQ_NOTE else GROQ_SEARCH_NOTE) })
-        val context = if (results.isEmpty()) "" else "\n\nResultados de búsqueda:\n" +
-            results.mapIndexed { i, r -> "[${i + 1}] ${r.title} (${r.url})\n${r.content}" }.joinToString("\n\n")
-        add(buildJsonObject { put("role", "user"); put("content", "Juego: ${game.trim()}\nPregunta: ${question.trim()}$context") })
+        add(buildJsonObject { put("role", "system"); put("content", INSTRUCTION + if (results.isEmpty()) GROQ_NOTE else WEB_NOTE) })
+        add(buildJsonObject { put("role", "user"); put("content", userPrompt(game, question, results)) })
     }
 }.toString()
 
