@@ -16,7 +16,12 @@ class GeminiRulesTest {
         assertTrue("Catan" in text && "primer turno" in text)
         assertTrue(body["tools"]!!.jsonArray[0].jsonObject.containsKey("google_search"))
         val sys = body["system_instruction"]!!.jsonObject["parts"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
-        assertTrue("español" in sys)
+        assertTrue("Spanish" in sys && "official English rulebook" in sys)
+    }
+
+    @Test fun userPrompt_namesTheGameInsideTheQuestion() {
+        val p = userPrompt("Coup", "¿Es obligatorio el golpe con 7 monedas?", emptyList())
+        assertTrue("about the board game \"Coup\": ¿Es obligatorio el golpe con 7 monedas?" in p)
     }
 
     @Test fun request_escapesQuotes() {
@@ -46,8 +51,7 @@ class GeminiRulesTest {
     @Test fun models_currentFlashFirst() = assertEquals("gemini-3.6-flash", GEMINI_MODELS.first())
 
     @Test fun instruction_doesNotInviteHouseRules() {
-        assertTrue("No menciones reglas de la casa" in INSTRUCTION)
-        assertTrue("si hay variantes o reglas de la casa comunes" !in INSTRUCTION)
+        assertTrue("Do not mention house rules" in INSTRUCTION)
     }
 
     @Test fun request_withoutSearch_hasNoToolsAndCarriesWebResults() {
@@ -55,7 +59,7 @@ class GeminiRulesTest {
         val body = Json.parseToJsonElement(buildRulesRequest("Catan", "¿Comerciar?", search = false, results = results)).jsonObject
         assertNull(body["tools"])
         assertTrue("Solo con el jugador activo." in body.toString())
-        assertTrue("Resultados de búsqueda" in body.toString())
+        assertTrue("Web search results" in body.toString())
     }
 
     @Test fun answerWithoutGrounding_usesWebResultsAsSources() {

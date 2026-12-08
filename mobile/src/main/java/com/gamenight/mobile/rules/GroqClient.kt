@@ -26,7 +26,7 @@ class GroqClient(private val client: OkHttpClient = OkHttpClient.Builder().callT
                             r.code == 200 -> parseGroqAnswer(text, results)?.let { RulesResult.Ok(it) } ?: RulesResult.Error("Groq no dio una respuesta; reformula la pregunta")
                             r.code == 404 || "decommissioned" in text || "model_not_found" in text -> null // modelo retirado
                             r.code == 401 || r.code == 403 -> RulesResult.Error("La clave de Groq no es válida; revísala en Ajustes")
-                            r.code == 429 -> RulesResult.Error("Se alcanzó el límite gratuito de Groq; intenta en un rato")
+                            r.code == 429 || r.code == 413 -> RulesResult.Error("Groq llegó a su límite gratuito por minuto; espera un momento y vuelve a preguntar")
                             else -> RulesResult.Error("Groq respondió ${r.code}; intenta de nuevo")
                         }
                     }

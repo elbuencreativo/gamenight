@@ -45,6 +45,7 @@ internal suspend fun runGeminiAttempts(
 ): RulesResult {
     var search = searchAllowed
     var web: List<WebResult>? = null
+    var quota = false
     for (model in models) {
         if (search) {
             when (val o = call(model, true, emptyList())) {
@@ -58,11 +59,15 @@ internal suspend fun runGeminiAttempts(
         when (val o = call(model, false, results)) {
             is GeminiOutcome.Ok -> return RulesResult.Ok(o.answer)
             is GeminiOutcome.Fatal -> return RulesResult.Error(o.message)
-            GeminiOutcome.NoSearch, GeminiOutcome.Quota -> return RulesResult.Error("Se alcanzó el límite gratuito de Gemini; intenta en un rato", canFallBack = true)
+            // Cada modelo tiene su propia cuota gratuita: sin cuota o saturado, se prueba el siguiente.
+            GeminiOutcome.NoSearch, GeminiOutcome.Quota -> quota = true
             GeminiOutcome.Unavailable -> Unit
         }
     }
-    return RulesResult.Error("Gemini no está disponible ahora; intenta en un rato", canFallBack = true)
+    return RulesResult.Error(
+        if (quota) "Se alcanzó el límite gratuito de Gemini; intenta en un rato" else "Gemini no está disponible ahora; intenta en un rato",
+        canFallBack = true,
+    )
 }
 
 /** Pregunta a Gemini con la clave del usuario (header x-goog-api-key, por HTTPS). */

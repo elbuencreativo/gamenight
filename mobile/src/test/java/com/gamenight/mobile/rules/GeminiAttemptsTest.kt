@@ -39,7 +39,12 @@ class GeminiAttemptsTest {
         assertEquals(listOf("m1:plain:1", "m2:plain:1"), calls); assertEquals(1, webCalls)
     }
 
-    @Test fun plainQuota_errorThatFallsBack() = runTest {
+    @Test fun plainQuotaOnOneModel_triesNextModel() = runTest {
+        assertIs<RulesResult.Ok>(run(false) { m, _ -> if (m == "m1") GeminiOutcome.Quota else ok })
+        assertEquals(listOf("m1:plain:1", "m2:plain:1"), calls)
+    }
+
+    @Test fun plainQuotaEverywhere_errorThatFallsBack() = runTest {
         val r = run(false) { _, _ -> GeminiOutcome.Quota }
         assertIs<RulesResult.Error>(r); assertTrue(r.canFallBack)
     }

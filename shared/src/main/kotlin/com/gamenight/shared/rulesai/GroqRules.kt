@@ -17,12 +17,15 @@ const val GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
 val GROQ_MODELS = listOf("openai/gpt-oss-120b", "openai/gpt-oss-20b")
 
 private const val GROQ_NOTE =
-    " No tienes acceso a internet: responde con lo que sabes del reglamento y, si dudas, recomienda revisar el manual."
+    " You have no internet access: answer from what you know of the official rules and, if in doubt, recommend checking the rulebook."
 
 /** Con [results] (búsqueda web) Groq responde apoyado en ellos; sin resultados, de memoria. */
 fun buildGroqRequest(game: String, question: String, model: String, results: List<WebResult> = emptyList()): String = buildJsonObject {
     put("model", model)
     put("temperature", 0.2)
+    // En pruebas, "high" corrigió reglas que el modelo inventaba; el margen de tokens evita respuestas vacías.
+    put("reasoning_effort", "high")
+    put("max_completion_tokens", 6000)
     putJsonArray("messages") {
         add(buildJsonObject { put("role", "system"); put("content", INSTRUCTION + if (results.isEmpty()) GROQ_NOTE else WEB_NOTE) })
         add(buildJsonObject { put("role", "user"); put("content", userPrompt(game, question, results)) })

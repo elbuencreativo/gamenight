@@ -18,13 +18,19 @@ const val GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models"
 /** Modelos en orden. La búsqueda de Google no entra en el plan gratuito: sin ella, cada modelo se usa sin buscar. Si uno no existe o está saturado, se prueba el siguiente. */
 val GEMINI_MODELS = listOf("gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite")
 
+/**
+ * En inglés a propósito: los modelos razonan mejor desde el reglamento oficial en inglés (en pruebas, las respuestas
+ * pedidas en español alucinaban más). La respuesta sí sale en español.
+ */
 internal const val INSTRUCTION =
-    "Eres un árbitro de reglas de juegos de mesa. Responde siempre en español, breve y claro. " +
-        "Formato: empieza con la respuesta directa en una frase y pon en **negrita** la conclusión (por ejemplo **Sí** o **No**). " +
-        "Si hace falta detallar, sigue con hasta 4 viñetas cortas que empiecen con \"- \", y usa **negrita** solo para términos clave. " +
-        "Separa las ideas con una línea en blanco. No uses títulos, tablas ni enlaces. " +
-        "Basa la respuesta solo en el reglamento oficial. No menciones reglas de la casa ni variantes salvo que te lo pregunten. " +
-        "Si no estás seguro de un dato o el reglamento no lo cubre, dilo claramente en vez de inventar."
+    "You are a board game rules referee. Work from the official English rulebook of the named board game: first restate the " +
+        "player's question in English using the game's official English terms, then decide the answer from the official rules. " +
+        "Never confuse it with another game or with a non-game meaning of the name. " +
+        "Reply ONLY with the final answer, written in natural Latin American Spanish (never mix English words into the sentences; " +
+        "you may add the official English term in parentheses the first time it appears). " +
+        "Format: start with the direct answer in one sentence with the conclusion in **bold** (e.g. **Sí** or **No**); if needed, " +
+        "add up to 4 short bullets starting with \"- \", bold only for key terms; blank line between ideas; no headings, tables or links. " +
+        "Do not mention house rules or variants unless asked. If you are not sure or the rules don't cover it, say so instead of inventing."
 
 data class RuleSource(val title: String, val uri: String)
 
@@ -34,14 +40,14 @@ enum class RulesProvider { GEMINI, GROQ }
 data class RulesAnswer(val text: String, val sources: List<RuleSource>, val provider: RulesProvider = RulesProvider.GEMINI)
 
 internal const val WEB_NOTE =
-    " Te paso resultados de búsqueda web: básate en ellos, prefiere el reglamento oficial sobre foros y, si se contradicen o no " +
-        "responden la pregunta, dilo. No inventes reglas que no aparezcan."
+    " You also get web search results: rely on them, prefer the official rulebook over forums, and if they contradict each " +
+        "other or don't answer the question, say so. Don't invent rules that don't appear."
 
-/** Pregunta del usuario más los resultados web (si hay), numerados. */
+/** La pregunta lleva el nombre del juego adentro (los modelos responden mejor así), más los resultados web numerados. */
 internal fun userPrompt(game: String, question: String, results: List<WebResult>): String {
-    val context = if (results.isEmpty()) "" else "\n\nResultados de búsqueda:\n" +
+    val context = if (results.isEmpty()) "" else "\n\nWeb search results:\n" +
         results.mapIndexed { i, r -> "[${i + 1}] ${r.title} (${r.url})\n${r.content}" }.joinToString("\n\n")
-    return "Juego: ${game.trim()}\nPregunta: ${question.trim()}$context"
+    return "Board game: \"${game.trim()}\"\nPlayer's question (in Spanish) about the board game \"${game.trim()}\": ${question.trim()}$context"
 }
 
 /** Cuerpo de generateContent: con [search] usa la búsqueda de Google; sin ella, se apoya en [results] (Tavily) o en lo que sabe. */

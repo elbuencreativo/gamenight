@@ -17,7 +17,7 @@ const val WEB_SNIPPET_MAX = 700
 
 data class WebResult(val title: String, val url: String, val content: String)
 
-fun tavilyQuery(game: String, question: String) = "${game.trim()} reglas ${question.trim()}"
+fun tavilyQuery(game: String, question: String) = "\"${game.trim()}\" board game rules: ${question.trim()}"
 
 fun buildTavilyRequest(query: String): String = buildJsonObject {
     put("query", query)

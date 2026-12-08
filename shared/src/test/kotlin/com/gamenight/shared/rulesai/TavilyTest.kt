@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class TavilyTest {
     @Test fun query_combinesGameAndQuestion() =
-        assertEquals("Catan reglas ¿Puedo comerciar en el primer turno?", tavilyQuery(" Catan ", " ¿Puedo comerciar en el primer turno? "))
+        assertEquals("\"Catan\" board game rules: ¿Puedo comerciar en el primer turno?", tavilyQuery(" Catan ", " ¿Puedo comerciar en el primer turno? "))
 
     @Test fun request_basicSearchFiveResults() {
         val body = Json.parseToJsonElement(buildTavilyRequest("Catan reglas")).jsonObject
@@ -35,8 +35,8 @@ class TavilyTest {
         val body = Json.parseToJsonElement(buildGroqRequest("Catan", "¿Comerciar?", GROQ_MODELS.first(), results)).jsonObject
         val text = body.toString()
         assertTrue("Puedes comerciar en tu turno." in text)
-        assertTrue("Resultados de búsqueda" in text)
-        assertTrue("No tienes acceso a internet" !in text)
+        assertTrue("Web search results" in text)
+        assertTrue("You have no internet access" !in text)
     }
 
     @Test fun answerWithResults_carriesThemAsSources() {

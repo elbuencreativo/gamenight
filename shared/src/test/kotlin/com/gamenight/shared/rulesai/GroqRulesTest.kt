@@ -13,9 +13,12 @@ class GroqRulesTest {
     @Test fun request_isOpenAiChatWithSpanishSystemAndModel() {
         val body = Json.parseToJsonElement(buildGroqRequest("Catan", "¿Puedo comerciar?", GROQ_MODELS.first())).jsonObject
         assertEquals("openai/gpt-oss-120b", body["model"]!!.jsonPrimitive.content)
+        // Razonar más a fondo corrigió respuestas que alucinaba; con margen de tokens para no quedar vacía.
+        assertEquals("high", body["reasoning_effort"]!!.jsonPrimitive.content)
+        assertEquals("6000", body["max_completion_tokens"]!!.jsonPrimitive.content)
         val msgs = body["messages"]!!.jsonArray
         assertEquals("system", msgs[0].jsonObject["role"]!!.jsonPrimitive.content)
-        assertTrue("español" in msgs[0].jsonObject["content"]!!.jsonPrimitive.content)
+        assertTrue("Spanish" in msgs[0].jsonObject["content"]!!.jsonPrimitive.content)
         assertTrue("Catan" in msgs[1].jsonObject["content"]!!.jsonPrimitive.content)
     }
 
