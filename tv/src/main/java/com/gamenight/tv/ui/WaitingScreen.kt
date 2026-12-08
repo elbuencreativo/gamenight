@@ -90,7 +90,8 @@ private fun ConnectedContent(message: String) {
         if (!mismatch) {
             Spacer(Modifier.height(26.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                listOf(ToolGlyph.COUNTER to "Contador", ToolGlyph.SLOT to "Primer jugador", ToolGlyph.DICE to "Dados", ToolGlyph.TIMER to "Reloj de turno").forEach { (g, t) ->
+                listOf(ToolGlyph.COUNTER to "Contador", ToolGlyph.SLOT to "Primer jugador", ToolGlyph.DICE to "Dados",
+                    ToolGlyph.TIMER to "Reloj de turno", ToolGlyph.LIFE to "Vida (Magic)", ToolGlyph.RULES to "Reglas").forEach { (g, t) ->
                     SubtleGlass(Modifier.weight(1f).height(110.dp), corner = 14.dp) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             ToolIcon(g, 34.dp)

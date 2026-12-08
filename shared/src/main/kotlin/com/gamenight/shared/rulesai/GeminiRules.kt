@@ -31,7 +31,9 @@ internal const val INSTRUCTION =
         "you may add the official English term in parentheses the first time it appears). " +
         "Format: start with the direct answer in one sentence with the conclusion in **bold** (e.g. **Sí** or **No**); if needed, " +
         "add up to 4 short bullets starting with \"- \", bold only for key terms; blank line between ideas; no headings, tables or links. " +
-        "Do not mention house rules or variants unless asked. If you are not sure or the rules don't cover it, say so instead of inventing."
+        "Do not mention house rules or variants unless asked. If you are not sure or the rules don't cover it, say so instead of inventing. " +
+        "LANGUAGE CHECK before replying: every sentence must be fully in Spanish. Translate every game term into its usual Spanish " +
+        "name (trade→comerciar, turn→turno, resources→recursos, build→construir); an English term may appear only once, in parentheses."
 
 data class RuleSource(val title: String, val uri: String)
 

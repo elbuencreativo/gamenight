@@ -94,11 +94,16 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 loading = true; error = null; answer = null
                 scope.launch {
                     app.games.remember(listOf(game))
+                    app.tools.rulesAsking(game, question)
                     val web = OnceSuspend { settings.tavilyKey?.let { app.tavily.search(it, tavilyQuery(game, question)) }.orEmpty() }
                     when (val r = askWithFallback(settings.geminiKey, settings.groqKey,
                         { app.gemini.ask(it, game, question, web::get) }, { app.groq.ask(it, game, question, web.get()) })) {
-                        is RulesResult.Ok -> answer = r.answer
-                        is RulesResult.Error -> error = r.message
+                        is RulesResult.Ok -> {
+                            answer = r.answer
+                            app.tools.rulesAnswered(r.answer.text, r.answer.sources.map { it.title },
+                                if (r.answer.provider == RulesProvider.GROQ) "Groq" else "Gemini")
+                        }
+                        is RulesResult.Error -> { error = r.message; app.tools.rulesFailed(r.message) }
                     }
                     loading = false
                 }

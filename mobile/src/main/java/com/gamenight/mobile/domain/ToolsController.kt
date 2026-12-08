@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-enum class Tool { COUNTER, FIRST_PLAYER, DICE, TIMER, LIFE }
+enum class Tool { COUNTER, FIRST_PLAYER, DICE, TIMER, LIFE, RULES }
 
 /** Colores por defecto para jugadores nuevos. */
 val DefaultPlayerColors: List<Long> = listOf(
@@ -75,6 +75,18 @@ data class ToolsState(
     val dice: DiceState = DiceState(),
     val timer: TimerState = TimerState(),
     val life: LifeGame? = null,
+    val rules: RulesView = RulesView(),
+)
+
+/** Última consulta de reglas, para mostrarla en la TV. */
+data class RulesView(
+    val game: String = "",
+    val question: String = "",
+    val loading: Boolean = false,
+    val answer: String? = null,
+    val sources: List<String> = emptyList(),
+    val provider: String? = null,
+    val error: String? = null,
 )
 
 sealed interface Moment {
@@ -115,6 +127,16 @@ class ToolsController(
     }
 
     fun open(tool: Tool?) = _state.update { it.copy(active = tool) }
+
+    // --- Reglas (solo para la TV: la consulta la hace RulesScreen) ---
+
+    fun rulesAsking(game: String, question: String) = _state.update { it.copy(rules = RulesView(game.trim(), question.trim(), loading = true)) }
+
+    fun rulesAnswered(answer: String, sources: List<String>, provider: String) =
+        _state.update { it.copy(rules = it.rules.copy(loading = false, answer = answer, sources = sources, provider = provider)) }
+
+    fun rulesFailed(message: String) =
+        _state.update { it.copy(rules = it.rules.copy(loading = false, answer = null, sources = emptyList(), provider = null, error = message)) }
 
     // --- Contador ---
 

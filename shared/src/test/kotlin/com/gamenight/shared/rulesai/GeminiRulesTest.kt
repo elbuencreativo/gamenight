@@ -52,6 +52,8 @@ class GeminiRulesTest {
 
     @Test fun noLiteModels() = assertTrue(GEMINI_MODELS.none { "lite" in it })
 
+    @Test fun instruction_forbidsMixingEnglish() = assertTrue("every sentence must be fully in Spanish" in INSTRUCTION)
+
     @Test fun instruction_restatesSilently() = assertTrue("silently and without writing it" in INSTRUCTION)
 
     @Test fun instruction_doesNotInviteHouseRules() {

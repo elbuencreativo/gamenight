@@ -34,4 +34,12 @@ class CodecTest {
     @Test fun decode_garbage_returnsNull() { assertNull(decode("no json")); assertNull(decode("{\"type\":\"nope\"}")) }
 
     @Test fun decode_ignoresUnknownFields() = assertEquals(LeadChanged("a"), decode("{\"type\":\"lead_changed\",\"playerId\":\"a\",\"extra\":1}"))
+
+    @Test fun rulesScreen_roundTrips() {
+        val m = Snapshot(TvScreen.Rules("Catan", "¿Comerciar fuera de turno?", answer = "**Sí**, con el jugador activo.",
+            sources = listOf("Reglamento"), provider = "Gemini"))
+        assertEquals(m, decode(encode(m)))
+        val waiting = Snapshot(TvScreen.Rules("", ""))
+        assertEquals(waiting, decode(encode(waiting)))
+    }
 }

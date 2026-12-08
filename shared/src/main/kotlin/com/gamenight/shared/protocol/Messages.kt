@@ -38,6 +38,22 @@ sealed interface TvScreen {
     @Serializable @SerialName("life")
     data class Life(val game: LifeGame) : TvScreen
 
+    /**
+     * Buscador de reglas en grande para que todos lean. Sin [question], la TV invita a preguntar desde el celular;
+     * [answer] viene en el markdown sencillo de la IA (negritas y viñetas). [provider] = quién respondió.
+     */
+    @Serializable @SerialName("rules")
+    data class Rules(
+        val game: String,
+        val question: String,
+        val loading: Boolean = false,
+        val answer: String? = null,
+        val sources: List<String> = emptyList(),
+        val provider: String? = null,
+        /** Mensaje si la consulta falló (sin cuota, sin conexión…). */
+        val error: String? = null,
+    ) : TvScreen
+
     /** En modo RANDOM la TV no muestra los segundos (solo los usa para el tic-tac y el buzzer). */
     @Serializable @SerialName("timer")
     data class Timer(val mode: TimerMode, val phase: TimerPhase, val remainingMs: Long, val totalMs: Long, val turn: Int) : TvScreen

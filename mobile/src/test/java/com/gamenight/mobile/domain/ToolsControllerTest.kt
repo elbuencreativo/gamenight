@@ -154,6 +154,19 @@ class ToolsControllerTest {
 
     @Test fun noToolOpen_tvShowsNothing() = runTest { assertNull(toTvScreen(controller().state.value, 0)) }
 
+    // --- Reglas ---
+    @Test fun rules_openShowsPrompt_thenAskingAnswerAndError() = runTest {
+        val c = controller(); c.open(Tool.RULES)
+        assertEquals(TvScreen.Rules("", ""), toTvScreen(c.state.value, 0))
+        c.rulesAsking("Coup", "¿Golpe con 7?")
+        assertEquals(TvScreen.Rules("Coup", "¿Golpe con 7?", loading = true), toTvScreen(c.state.value, 0))
+        c.rulesAnswered("**No**.", listOf("Reglamento"), "Gemini")
+        assertEquals(TvScreen.Rules("Coup", "¿Golpe con 7?", answer = "**No**.", sources = listOf("Reglamento"), provider = "Gemini"),
+            toTvScreen(c.state.value, 0))
+        c.rulesAsking("Coup", "Otra"); c.rulesFailed("Sin cuota")
+        assertEquals(TvScreen.Rules("Coup", "Otra", error = "Sin cuota"), toTvScreen(c.state.value, 0))
+    }
+
     // --- Vida (Magic) ---
     @Test fun life_startChangeCommanderAndTvScreen() = runTest {
         val c = controller(); val m = moments(c); c.open(Tool.LIFE)
