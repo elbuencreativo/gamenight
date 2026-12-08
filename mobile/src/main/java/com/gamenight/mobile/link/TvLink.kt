@@ -57,6 +57,9 @@ class TvLink(
 
     private val sendLock = Mutex()
     private var job: Job? = null
+    /** Último destino (con el token de dispositivo ya recibido), para retomar tras una pausa. */
+    @Volatile private var lastTarget: Target? = null
+    @Volatile private var paused = false
     @Volatile private var conn: Connection? = null
     @Volatile private var screen: TvScreen? = null
     @Volatile private var settings: Settings = Settings()
@@ -71,8 +74,21 @@ class TvLink(
     fun connectSaved(host: String, port: Int, deviceToken: String) = start(Target(host, port, null, null, deviceToken))
 
     fun forget() {
-        job?.cancel(); job = null; conn = null
+        job?.cancel(); job = null; conn = null; lastTarget = null; paused = false
         _status.value = LinkStatus.UNPAIRED
+    }
+
+    /** Deja de reintentar (ahorro de batería); el estado sigue en "buscando" hasta [resume]. */
+    fun pause() {
+        if (job == null) return
+        job?.cancel(); job = null; conn = null; paused = true
+    }
+
+    /** Retoma la conexión si estaba en pausa. */
+    fun resume() {
+        if (!paused) return
+        paused = false
+        lastTarget?.let { start(it) }
     }
 
     /** Guarda lo último y lo envía si está conectado. */
@@ -96,6 +112,7 @@ class TvLink(
     private suspend fun send(c: Connection, m: Message) = sendLock.withLock { runCatching { c.send(encode(m)) } }
 
     private fun start(t: Target) {
+        lastTarget = t; paused = false
         job?.cancel()
         job = scope.launch { run(t) }
     }
@@ -114,6 +131,7 @@ class TvLink(
                     when (val m = decode(text)) {
                         is Paired -> {
                             target = target.copy(pairToken = null, code = null, deviceToken = m.deviceToken)
+                            lastTarget = target
                             attempt = 0
                             send(c, settings)
                             send(c, Snapshot(screen))

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -111,7 +112,9 @@ fun SlotMachine(
     LaunchedEffect(shownWinnerId) {
         if (spin == null && shownWinnerId != null) { pos = slotStopRow(ids, shownWinnerId, 0).toFloat(); stoppedOn = shownWinnerId; winScale.snapTo(1.12f) }
     }
-    val blurDp = if (Build.VERSION.SDK_INT >= 31) (speed / 8f).coerceAtMost(6f).dp else 0.dp
+    // Desenfoque de movimiento solo vertical (la dirección del giro) y en pasos de 2 dp: la mitad del costo de GPU y
+    // sin recrear el efecto en cada cuadro (en la TV de Teatro el desenfoque completo rozaba el límite de 60 fps).
+    val blurDp = if (Build.VERSION.SDK_INT >= 31) (round((speed / 8f).coerceAtMost(6f) / 2f) * 2f).dp else 0.dp
     val shape = RoundedCornerShape(rowHeight * 0.3f)
 
     Box(Modifier.width(width).height(rowHeight * 3)) {
@@ -120,7 +123,7 @@ fun SlotMachine(
                 .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.015f))), shape)
                 .border(1.dp, Color.White.copy(alpha = 0.10f), shape),
         ) {
-            Box(Modifier.fillMaxSize().then(if (blurDp > 0.4.dp) Modifier.blur(blurDp) else Modifier)) {
+            Box(Modifier.fillMaxSize().then(if (blurDp > 0.4.dp) Modifier.blur(radiusX = 0.dp, radiusY = blurDp) else Modifier)) {
                 val first = floor(pos).toInt()
                 val frac = pos - first
                 for (k in -2..2) {

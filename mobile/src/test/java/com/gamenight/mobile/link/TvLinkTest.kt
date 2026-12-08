@@ -126,4 +126,22 @@ class TvLinkTest {
         l.pairWithUri("gamenight://pair?host=10.0.0.9&port=47800&token=qr1"); runCurrent()
         assertEquals("qr1", (t.connections[0].sent[0] as Auth).pairToken)
     }
+
+    @Test fun pause_stopsRetrying_resume_reconnectsWithSavedToken() = runTest {
+        val t = FakeTransport(); val l = link(t)
+        l.pairWithCode("10.0.0.2", 47800, "1234"); runCurrent()
+        t.connections[0].receive(Paired("dev", "Sala")); runCurrent()
+        l.pause(); runCurrent()
+        val before = t.attempts
+        runCurrent()
+        assertEquals(before, t.attempts)
+        l.resume(); runCurrent()
+        assertEquals("dev", (t.connections.last().sent[0] as Auth).deviceToken)
+    }
+
+    @Test fun resume_withoutPause_doesNothing() = runTest {
+        val t = FakeTransport(); val l = link(t)
+        l.resume(); runCurrent()
+        assertEquals(0, t.attempts)
+    }
 }

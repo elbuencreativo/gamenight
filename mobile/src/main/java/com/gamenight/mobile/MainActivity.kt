@@ -29,4 +29,7 @@ class MainActivity : ComponentActivity() {
         val app = application as GameNightApp
         if (app.tvLink.status.value == com.gamenight.mobile.link.LinkStatus.CONNECTED) com.gamenight.mobile.link.LinkService.start(this, null)
     }
+
+    override fun onStart() { super.onStart(); (application as GameNightApp).foreground.value = true }
+    override fun onStop() { (application as GameNightApp).foreground.value = false; super.onStop() }
 }

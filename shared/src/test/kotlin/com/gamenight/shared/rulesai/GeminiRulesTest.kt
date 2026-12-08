@@ -50,6 +50,10 @@ class GeminiRulesTest {
 
     @Test fun models_currentFlashFirst() = assertEquals("gemini-3.6-flash", GEMINI_MODELS.first())
 
+    @Test fun noLiteModels() = assertTrue(GEMINI_MODELS.none { "lite" in it })
+
+    @Test fun instruction_restatesSilently() = assertTrue("silently and without writing it" in INSTRUCTION)
+
     @Test fun instruction_doesNotInviteHouseRules() {
         assertTrue("Do not mention house rules" in INSTRUCTION)
     }

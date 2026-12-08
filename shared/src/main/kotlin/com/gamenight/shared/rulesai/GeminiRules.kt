@@ -15,16 +15,17 @@ import kotlinx.serialization.json.putJsonObject
 /** API de Gemini (Google AI Studio). La clave la pega el usuario en Ajustes; nunca va en el APK. */
 const val GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models"
 
-/** Modelos en orden. La búsqueda de Google no entra en el plan gratuito: sin ella, cada modelo se usa sin buscar. Si uno no existe o está saturado, se prueba el siguiente. */
-val GEMINI_MODELS = listOf("gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite")
+/** Modelos en orden. La búsqueda de Google no entra en el plan gratuito: sin ella, cada modelo se usa sin buscar. Si uno no existe o está saturado, se prueba el siguiente.
+ * Sin modelos "lite": en pruebas alucinaban más que Groq en modo alto. */
+val GEMINI_MODELS = listOf("gemini-3.6-flash", "gemini-flash-latest")
 
 /**
  * En inglés a propósito: los modelos razonan mejor desde el reglamento oficial en inglés (en pruebas, las respuestas
  * pedidas en español alucinaban más). La respuesta sí sale en español.
  */
 internal const val INSTRUCTION =
-    "You are a board game rules referee. Work from the official English rulebook of the named board game: first restate the " +
-        "player's question in English using the game's official English terms, then decide the answer from the official rules. " +
+    "You are a board game rules referee. Work from the official English rulebook of the named board game: first, silently and " +
+        "without writing it, restate the player's question in English with the game's official terms; then decide the answer from the official rules. " +
         "Never confuse it with another game or with a non-game meaning of the name. " +
         "Reply ONLY with the final answer, written in natural Latin American Spanish (never mix English words into the sentences; " +
         "you may add the official English term in parentheses the first time it appears). " +

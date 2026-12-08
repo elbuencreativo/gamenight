@@ -98,7 +98,9 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                 label = "screen",
             ) { st ->
                 val blur by transition.animateDp(label = "blur") { if (it == EnterExitState.Visible) 0.dp else 12.dp }
-                Box(Modifier.fillMaxSize().then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(blur) else Modifier)) {
+                // El desenfoque solo mientras dura la transición: aplicado siempre (aunque en 0) obliga a la GPU a
+                // componer la pantalla entera en una capa aparte en cada cuadro.
+                Box(Modifier.fillMaxSize().then(if (Build.VERSION.SDK_INT >= 31 && blur > 0.5.dp) Modifier.blur(blur) else Modifier)) {
                     when (st) {
                         is TvUiState.Waiting -> {
                             val u = updates?.state?.collectAsStateWithLifecycle()?.value

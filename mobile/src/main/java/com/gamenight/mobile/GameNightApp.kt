@@ -1,5 +1,7 @@
 package com.gamenight.mobile
 
+import com.gamenight.mobile.link.pauseWhenIdle
+
 import android.app.Application
 import com.gamenight.mobile.data.CounterDataStore
 import com.gamenight.mobile.data.SettingsStore
@@ -43,6 +45,8 @@ class GameNightApp : Application() {
         private set
     lateinit var games: com.gamenight.mobile.data.NameMemory
         private set
+    /** Si alguna pantalla de la app está visible (lo actualiza MainActivity). */
+    val foreground = kotlinx.coroutines.flow.MutableStateFlow(false)
     val gemini = com.gamenight.mobile.rules.GeminiClient()
     val groq = com.gamenight.mobile.rules.GroqClient()
     val tavily = com.gamenight.mobile.rules.TavilyClient()
@@ -87,6 +91,11 @@ class GameNightApp : Application() {
                 }
             }
         }
+        // Batería: en segundo plano y sin TV por 2 minutos, deja de reintentar y suelta el Wi‑Fi; al volver, retoma.
+        appScope.pauseWhenIdle(tvLink.status, foreground, graceMs = 2 * 60_000L) {
+            tvLink.pause(); LinkService.stop(this@GameNightApp)
+        }
+        appScope.launch { foreground.collect { if (it) tvLink.resume() } }
         appScope.launch { tvLink.rejections.collect { if (it == RejectReason.BAD_CREDENTIALS) settingsStore.forgetTv() } }
         appScope.launch {
             val s = settingsStore.settings.first()

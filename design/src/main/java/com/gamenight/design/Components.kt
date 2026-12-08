@@ -21,7 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -35,9 +39,22 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Fondo radial de la marca. Se pinta una sola vez en una imagen y luego solo se copia: dibujar el degradado en cada
+ * cuadro le costaba ~10 ms de GPU a la TV de Teatro y bajaba las animaciones a 30 fps.
+ */
 @Composable
 fun NeonBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
-    Box(modifier.background(Neon.BackgroundBrush), content = content)
+    Box(modifier.cachedBackground(Neon.BackgroundBrush), content = content)
+
+/** Pinta [brush] en un bitmap del tamaño del nodo (solo cuando cambia el tamaño) y en cada cuadro dibuja ese bitmap. */
+fun Modifier.cachedBackground(brush: Brush): Modifier = drawWithCache {
+    val w = size.width.toInt(); val h = size.height.toInt()
+    if (w <= 0 || h <= 0) return@drawWithCache onDrawBehind { }
+    val bitmap = ImageBitmap(w, h)
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), size) { drawRect(brush) }
+    onDrawBehind { drawImage(bitmap) }
+}
 
 /**
  * Tarjeta de vidrio. Con [glow], borde cian con halo y un destello que lo recorre (se dibuja en la capa de dibujo,
