@@ -48,6 +48,7 @@ import com.gamenight.shared.rulesai.RulesAnswer
 import com.gamenight.shared.rulesai.RulesBlock
 import com.gamenight.shared.rulesai.Span
 import com.gamenight.shared.rulesai.parseRulesText
+import com.gamenight.shared.rulesai.tavilyQuery
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.AnnotatedString
@@ -92,7 +93,10 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 loading = true; error = null; answer = null
                 scope.launch {
                     app.games.remember(listOf(game))
-                    when (val r = askWithFallback(settings.geminiKey, settings.groqKey, { app.gemini.ask(it, game, question) }, { app.groq.ask(it, game, question) })) {
+                    when (val r = askWithFallback(settings.geminiKey, settings.groqKey, { app.gemini.ask(it, game, question) }, { k ->
+                        val web = settings.tavilyKey?.let { app.tavily.search(it, tavilyQuery(game, question)) }.orEmpty()
+                        app.groq.ask(k, game, question, web)
+                    })) {
                         is RulesResult.Ok -> answer = r.answer
                         is RulesResult.Error -> error = r.message
                     }
@@ -147,7 +151,7 @@ private fun RulesAnswerCard(a: RulesAnswer, openUri: (String) -> Unit) {
                         modifier = Modifier.fillMaxWidth().clickable { openUri(s.uri) }.padding(vertical = 8.dp))
                 }
             }
-            if (a.provider == RulesProvider.GROQ) {
+            if (a.provider == RulesProvider.GROQ && a.sources.isEmpty()) {
                 Spacer(Modifier.height(18.dp))
                 HorizontalDivider(color = Neon.Muted.copy(alpha = 0.2f))
                 Spacer(Modifier.height(12.dp))

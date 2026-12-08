@@ -43,5 +43,5 @@ class GeminiRulesTest {
         assertNull(parseRulesAnswer("<html>"))
     }
 
-    @Test fun models_triedInOrder() = assertEquals("gemini-3.6-flash", GEMINI_MODELS.first())
+    @Test fun models_freeSearchModelFirst() = assertEquals("gemini-2.5-flash", GEMINI_MODELS.first())
 }

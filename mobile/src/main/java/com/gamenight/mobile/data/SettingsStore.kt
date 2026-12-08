@@ -20,6 +20,7 @@ data class AppSettings(
     val timerSounds: Boolean = true,
     val geminiKey: String? = null,
     val groqKey: String? = null,
+    val tavilyKey: String? = null,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -34,6 +35,7 @@ class SettingsStore(private val context: Context) {
             timerSounds = p[TIMER_SOUNDS] ?: true,
             geminiKey = p[GEMINI_KEY]?.ifBlank { null },
             groqKey = p[GROQ_KEY]?.ifBlank { null },
+            tavilyKey = p[TAVILY_KEY]?.ifBlank { null },
         )
     }
 
@@ -43,6 +45,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setTimerSounds(v: Boolean) = context.dataStore.edit { it[TIMER_SOUNDS] = v }
     suspend fun setGeminiKey(v: String?) = context.dataStore.edit { if (v.isNullOrBlank()) it.remove(GEMINI_KEY) else it[GEMINI_KEY] = v.trim() }
     suspend fun setGroqKey(v: String?) = context.dataStore.edit { if (v.isNullOrBlank()) it.remove(GROQ_KEY) else it[GROQ_KEY] = v.trim() }
+    suspend fun setTavilyKey(v: String?) = context.dataStore.edit { if (v.isNullOrBlank()) it.remove(TAVILY_KEY) else it[TAVILY_KEY] = v.trim() }
 
     suspend fun saveTv(name: String, host: String, port: Int, deviceToken: String) = context.dataStore.edit {
         it[TV_NAME] = name; it[TV_HOST] = host; it[TV_PORT] = port; it[DEVICE_TOKEN] = deviceToken
@@ -63,5 +66,6 @@ class SettingsStore(private val context: Context) {
         val TIMER_SOUNDS = booleanPreferencesKey("timer_sounds")
         val GEMINI_KEY = stringPreferencesKey("gemini_key")
         val GROQ_KEY = stringPreferencesKey("groq_key")
+        val TAVILY_KEY = stringPreferencesKey("tavily_key")
     }
 }

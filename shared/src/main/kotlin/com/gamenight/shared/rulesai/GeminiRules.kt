@@ -15,8 +15,8 @@ import kotlinx.serialization.json.putJsonObject
 /** API de Gemini (Google AI Studio). La clave la pega el usuario en Ajustes; nunca va en el APK. */
 const val GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models"
 
-/** Modelos en orden de preferencia: si uno ya no existe (404), se prueba el siguiente. */
-val GEMINI_MODELS = listOf("gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash")
+/** Modelos en orden: 2.5 primero porque su búsqueda de Google entra en el plan gratuito (la de 3.x no). Si uno ya no existe (404), se prueba el siguiente. */
+val GEMINI_MODELS = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest")
 
 internal const val INSTRUCTION =
     "Eres un árbitro de reglas de juegos de mesa. Responde siempre en español, breve y claro. " +

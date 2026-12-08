@@ -38,8 +38,10 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             Text("Buscador de reglas", style = MaterialTheme.typography.titleMedium)
             Text("Gemini (busca en Google y muestra fuentes)", fontSize = 13.sp)
             ApiKeyField(settings.geminiKey, "Sin clave. Créala gratis en aistudio.google.com (Get API key).") { k -> scope.launch { s.setGeminiKey(k) } }
-            Text("Groq (respaldo cuando Gemini se queda sin cuota; sin fuentes)", fontSize = 13.sp)
+            Text("Groq (respaldo cuando Gemini se queda sin cuota)", fontSize = 13.sp)
             ApiKeyField(settings.groqKey, "Sin clave. Créala gratis en console.groq.com (API Keys).") { k -> scope.launch { s.setGroqKey(k) } }
+            Text("Tavily (búsqueda web para Groq; 1.000 gratis al mes)", fontSize = 13.sp)
+            ApiKeyField(settings.tavilyKey, "Sin clave. Créala gratis en tavily.com (sin tarjeta).") { k -> scope.launch { s.setTavilyKey(k) } }
             val saved by app.names.names.collectAsStateWithLifecycle()
             Text("Nombres guardados", style = MaterialTheme.typography.titleMedium)
             Text(if (saved.isEmpty()) "Todavía no hay nombres guardados." else saved.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

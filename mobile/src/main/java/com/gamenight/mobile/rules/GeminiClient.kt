@@ -31,7 +31,8 @@ class GeminiClient(private val client: OkHttpClient = OkHttpClient.Builder().cal
                         when (r.code) {
                             200 -> parseRulesAnswer(text)?.let { RulesResult.Ok(it) } ?: RulesResult.Error("Gemini no dio una respuesta; reformula la pregunta")
                             404 -> null // modelo retirado: probar el siguiente
-                            400 -> RulesResult.Error(if ("API key" in text) "La clave de Gemini no es válida; revísala en Ajustes" else "Gemini no entendió la pregunta")
+                            400 -> if ("API key" in text) RulesResult.Error("La clave de Gemini no es válida; revísala en Ajustes")
+                                   else RulesResult.Error("Gemini no pudo buscar con el plan gratuito", canFallBack = true)
                             401, 403 -> RulesResult.Error("La clave de Gemini no tiene permiso; revísala en Ajustes")
                             429 -> RulesResult.Error("Se alcanzó el límite gratuito de Gemini; intenta en un rato", canFallBack = true)
                             else -> RulesResult.Error("Gemini respondió ${r.code}; intenta de nuevo", canFallBack = r.code >= 500)

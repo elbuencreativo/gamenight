@@ -45,6 +45,7 @@ class GameNightApp : Application() {
         private set
     val gemini = com.gamenight.mobile.rules.GeminiClient()
     val groq = com.gamenight.mobile.rules.GroqClient()
+    val tavily = com.gamenight.mobile.rules.TavilyClient()
 
     override fun onCreate() {
         super.onCreate()
