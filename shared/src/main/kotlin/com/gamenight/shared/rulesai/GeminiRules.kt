@@ -19,11 +19,15 @@ const val GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models"
 val GEMINI_MODELS = listOf("gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash")
 
 internal const val INSTRUCTION =
-    "Eres un árbitro de reglas de juegos de mesa. Responde siempre en español, breve y claro (máximo 6 frases). " +
+    "Eres un árbitro de reglas de juegos de mesa. Responde siempre en español, breve y claro. " +
+        "Formato: empieza con la respuesta directa en una frase y pon en **negrita** la conclusión (por ejemplo **Sí** o **No**). " +
+        "Si hace falta detallar, sigue con hasta 4 viñetas cortas que empiecen con \"- \", y usa **negrita** solo para términos clave. " +
+        "Separa las ideas con una línea en blanco. No uses títulos, tablas ni enlaces. " +
         "Basa la respuesta en el reglamento oficial y en fuentes confiables; si hay variantes o reglas de la casa comunes, " +
-        "menciónalo en una frase. Si no estás seguro o el reglamento no lo cubre, dilo en vez de inventar."
+        "menciónalo en una viñeta. Si no estás seguro o el reglamento no lo cubre, dilo en vez de inventar."
 
 data class RuleSource(val title: String, val uri: String)
+
 /** Quién respondió: Gemini busca en Google (con fuentes); Groq responde de memoria (sin fuentes). */
 enum class RulesProvider { GEMINI, GROQ }
 

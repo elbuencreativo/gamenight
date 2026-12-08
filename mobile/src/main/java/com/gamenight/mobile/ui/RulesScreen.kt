@@ -45,6 +45,16 @@ import com.gamenight.mobile.rules.RulesResult
 import com.gamenight.mobile.rules.askWithFallback
 import com.gamenight.shared.rulesai.RulesProvider
 import com.gamenight.shared.rulesai.RulesAnswer
+import com.gamenight.shared.rulesai.RulesBlock
+import com.gamenight.shared.rulesai.Span
+import com.gamenight.shared.rulesai.parseRulesText
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import com.gamenight.shared.tools.capitalizeFirst
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -95,30 +105,61 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             }
             error?.let { Text(it, color = Neon.Loss) }
             answer?.let { a ->
-                SubtleGlass(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("RESPUESTA", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Champagne)
-                        Spacer(Modifier.height(8.dp))
-                        Text(a.text, fontSize = 15.sp, lineHeight = 22.sp, color = Neon.Text)
-                        if (a.provider == RulesProvider.GROQ) {
-                            Spacer(Modifier.height(12.dp))
-                            Text("Sin fuentes: respuesta del conocimiento del modelo (Groq).", fontSize = 12.sp, color = Neon.Muted)
-                        }
-                        if (a.sources.isNotEmpty()) {
-                            Spacer(Modifier.height(12.dp))
-                            Text("FUENTES", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Muted)
-                            a.sources.forEach { s ->
-                                Text("↗ ${s.title}", fontSize = 13.sp, color = Neon.ChampagneLight, modifier = Modifier.padding(top = 6.dp).clickable {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.uri))) }
-                                })
-                            }
-                        }
-                    }
-                }
+                RulesAnswerCard(a) { uri -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) } }
                 Text("Respuesta generada por IA: ante la duda, el reglamento del juego manda.", fontSize = 11.sp, color = Neon.Muted)
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** Tarjeta de respuesta: conclusión destacada, viñetas con aire, negritas en champaña y fuentes separadas. */
+@Composable
+private fun RulesAnswerCard(a: RulesAnswer, openUri: (String) -> Unit) {
+    val blocks = remember(a.text) { parseRulesText(a.text) }
+    SubtleGlass(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
+            Text("RESPUESTA", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Champagne)
+            Spacer(Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                blocks.forEachIndexed { i, block ->
+                    val lead = i == 0 && block is RulesBlock.Paragraph
+                    val text = styled(block.spans)
+                    when (block) {
+                        is RulesBlock.Paragraph -> Text(text, fontSize = if (lead) 17.sp else 15.sp, lineHeight = if (lead) 25.sp else 23.sp,
+                            fontWeight = if (lead) FontWeight.Medium else FontWeight.Normal, color = Neon.Text)
+                        is RulesBlock.Bullet -> Row {
+                            Text(block.marker, fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, color = Neon.Champagne,
+                                modifier = Modifier.width(22.dp))
+                            Text(text, fontSize = 15.sp, lineHeight = 23.sp, color = Neon.Text, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            if (a.sources.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(color = Neon.Muted.copy(alpha = 0.2f))
+                Spacer(Modifier.height(14.dp))
+                Text("FUENTES", fontSize = 11.sp, letterSpacing = 2.sp, color = Neon.Muted)
+                Spacer(Modifier.height(4.dp))
+                a.sources.forEach { s ->
+                    Text("↗  ${s.title}", fontSize = 13.sp, color = Neon.ChampagneLight, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clickable { openUri(s.uri) }.padding(vertical = 8.dp))
+                }
+            }
+            if (a.provider == RulesProvider.GROQ) {
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(color = Neon.Muted.copy(alpha = 0.2f))
+                Spacer(Modifier.height(12.dp))
+                Text("Sin fuentes: respuesta del conocimiento del modelo (Groq).", fontSize = 12.sp, color = Neon.Muted)
+            }
+        }
+    }
+}
+
+private fun styled(spans: List<Span>): AnnotatedString = buildAnnotatedString {
+    spans.forEach { sp ->
+        if (sp.bold) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)) { append(sp.text) } else append(sp.text)
     }
 }
 
