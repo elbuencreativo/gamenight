@@ -15,6 +15,9 @@ class GroqRulesTest {
         assertEquals("openai/gpt-oss-120b", body["model"]!!.jsonPrimitive.content)
         // Razonar más a fondo corrigió respuestas que alucinaba; con margen de tokens para no quedar vacía.
         assertEquals("high", body["reasoning_effort"]!!.jsonPrimitive.content)
+        val retry = Json.parseToJsonElement(buildGroqRequest("Catan", "¿Puedo comerciar?", GROQ_MODELS.first(), effort = "medium")).jsonObject
+        assertEquals("medium", retry["reasoning_effort"]!!.jsonPrimitive.content)
+        assertEquals(listOf("high", "medium"), GROQ_EFFORTS)
         assertEquals("6000", body["max_completion_tokens"]!!.jsonPrimitive.content)
         val msgs = body["messages"]!!.jsonArray
         assertEquals("system", msgs[0].jsonObject["role"]!!.jsonPrimitive.content)
