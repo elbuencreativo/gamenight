@@ -50,6 +50,8 @@ import com.gamenight.shared.rulesai.RulesBlock
 import com.gamenight.shared.rulesai.Span
 import com.gamenight.shared.rulesai.parseRulesText
 import com.gamenight.shared.rulesai.tavilyQuery
+import com.gamenight.shared.rulesai.RulesSetup
+import com.gamenight.shared.rulesai.rulesSetup
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.AnnotatedString
@@ -75,16 +77,11 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     var error by remember { mutableStateOf<String?>(null) }
     Page("Reglas", nav) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (settings.geminiKey == null && settings.groqKey == null) {
-                SubtleGlass(Modifier.fillMaxWidth(), gold = true) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Falta una clave de IA", fontWeight = FontWeight.SemiBold, color = Neon.Text)
-                        Text("Crea una clave gratis de Gemini (aistudio.google.com) o de Groq (console.groq.com) y pégala en Ajustes. Queda guardada solo en este celular.",
-                            fontSize = 13.sp, color = Neon.Muted)
-                        OutlinedButton(onClick = { nav.go(Route.Settings) }) { Text("Ir a Ajustes") }
-                    }
-                }
-                return@Column
+            val setup = rulesSetup(settings.geminiKey != null, settings.groqKey != null, settings.tavilyKey != null)
+            setup?.let { st ->
+                SetupCard(st, open = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    toSettings = { nav.go(Route.Settings) })
+                if (!st.canAsk) return@Column
             }
             NameField(game, { game = it }, "¿Qué juego?", games, emptyList(), Modifier.fillMaxWidth(), label = "Juego", maxLength = 40)
             OutlinedTextField(question, { question = capitalizeFirst(it.take(500)) }, Modifier.fillMaxWidth(), label = { Text("Tu pregunta") },
@@ -118,6 +115,28 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 Text("Respuesta generada por IA: ante la duda, el reglamento del juego manda.", fontSize = 11.sp, color = Neon.Muted)
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Aviso de APIs sin conectar: qué falta, qué se pierde, un botón para crear cada clave y otro para pegarlas en Ajustes. */
+@Composable
+private fun SetupCard(st: RulesSetup, open: (String) -> Unit, toSettings: () -> Unit) {
+    SubtleGlass(Modifier.fillMaxWidth(), gold = true) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("⚠  ${st.title}", fontWeight = FontWeight.SemiBold, color = if (st.canAsk) Neon.ChampagneLight else Neon.Text)
+            Text(st.detail, fontSize = 13.sp, lineHeight = 19.sp, color = Neon.Muted)
+            st.missing.forEach { api ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(api.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+                        Text(api.role, fontSize = 12.sp, color = Neon.Muted)
+                    }
+                    TextButton(onClick = { open(api.signupUrl) }) { Text("Crear clave ↗") }
+                }
+            }
+            if (st.canAsk) OutlinedButton(onClick = toSettings, Modifier.fillMaxWidth()) { Text("Pegar claves en Ajustes") }
+            else NeonPrimaryButton("Pegar claves en Ajustes", toSettings, Modifier.fillMaxWidth())
         }
     }
 }
