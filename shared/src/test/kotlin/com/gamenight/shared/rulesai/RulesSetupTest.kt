@@ -33,3 +33,13 @@ class RulesSetupTest {
 
     @Test fun signupLinksAreHttps() = RulesApi.entries.forEach { assertTrue(it.signupUrl.startsWith("https://")) }
 }
+
+class GoogleAiUrlTest {
+    @Test fun buildsAiModeSearchWithEncodedQuery() {
+        val url = googleAiUrl(" Catan ", " ¿Puedo comerciar & construir? ")
+        assertTrue(url.startsWith("https://www.google.com/search?udm=50&q="))
+        val q = java.net.URLDecoder.decode(url.substringAfter("&q="), "UTF-8")
+        assertEquals("Reglas oficiales del juego de mesa \"Catan\": ¿Puedo comerciar & construir?", q)
+        assertFalse(" " in url || "&construir" in url)
+    }
+}
