@@ -54,6 +54,9 @@ import com.gamenight.shared.rulesai.RulesSetup
 import com.gamenight.shared.rulesai.rulesSetup
 import com.gamenight.shared.rulesai.googleAiUrl
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -88,7 +91,8 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             OutlinedTextField(question, { question = capitalizeFirst(it.take(500)) }, Modifier.fillMaxWidth(), label = { Text("Tu pregunta") },
                 placeholder = { Text("Ej.: ¿Se puede comerciar en el primer turno?") }, minLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-            if (canAskAi) NeonPrimaryButton(if (loading) "Consultando…" else "Preguntar", {
+            val ready = game.isNotBlank() && question.isNotBlank()
+            val ask: () -> Unit = {
                 loading = true; error = null; answer = null
                 scope.launch {
                     app.games.remember(listOf(game))
@@ -105,13 +109,23 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                     }
                     loading = false
                 }
-            }, Modifier.fillMaxWidth(), enabled = !loading && game.isNotBlank() && question.isNotBlank())
-            // Alternativa gratis y sin claves: el Modo IA de Google en el navegador de cada uno (la respuesta no va a la TV).
-            OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(googleAiUrl(game, question)))) } },
-                Modifier.fillMaxWidth(), enabled = game.isNotBlank() && question.isNotBlank()) { Text("Preguntar en Google IA ↗") }
-            Text(if (canAskAi) "Google IA se abre en tu navegador; su respuesta no aparece en la TV."
-                else "Sin claves puedes preguntar en Google IA: se abre en tu navegador y su respuesta no aparece en la TV.",
-                fontSize = 11.sp, color = Neon.Muted)
+            }
+            val openGoogle = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(googleAiUrl(game, question)))) }; Unit }
+            // Las dos formas de preguntar en la misma línea: aquí (se ve en la TV) o en Google IA (más exacta, abre el navegador).
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (canAskAi) Column(Modifier.weight(1f)) {
+                    NeonPrimaryButton(if (loading) "Consultando…" else "Preguntar aquí", ask, Modifier.fillMaxWidth(), enabled = !loading && ready)
+                    Text("Se ve en la TV", fontSize = 11.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    OutlinedButton(onClick = openGoogle, Modifier.fillMaxWidth().height(56.dp), enabled = ready, shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Neon.ChampagneLight),
+                        border = BorderStroke(1.dp, if (ready) Neon.Champagne.copy(alpha = 0.7f) else Neon.Muted.copy(alpha = 0.3f))) {
+                        Text("Google IA ↗", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                    Text("Más exacto, pero te saca de la app", fontSize = 11.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                }
+            }
             if (loading) {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(0.3f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "a")
                 Text("Revisando las reglas…", color = Neon.ChampagneLight, modifier = Modifier.alpha(pulse))
