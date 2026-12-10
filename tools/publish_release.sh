@@ -36,12 +36,16 @@ cp mobile/build/outputs/apk/release/mobile-release.apk "$OUT/gamenight-mobile.ap
 TV_SHA="$(shasum -a 256 "$OUT/gamenight-tv.apk" | awk '{print $1}')"
 MO_SHA="$(shasum -a 256 "$OUT/gamenight-mobile.apk" | awk '{print $1}')"
 BASE="https://github.com/$REPO/releases/download/$TAG"
+# Las notas van escapadas como texto JSON (comillas, barras, saltos): sin esto, unas comillas en
+# --notes rompen update.json y las apps muestran "no se pudo conectar" al buscar la actualización.
+NOTES_JSON=$(NOTES="$NOTES" python3 -c 'import json, os; print(json.dumps(os.environ["NOTES"], ensure_ascii=False))')
 cat > "$OUT/update.json" <<JSON
 {
-  "tv": {"versionCode": $TV_CODE, "versionName": "$TV_NAME", "apkUrl": "$BASE/gamenight-tv.apk", "sha256": "$TV_SHA", "notes": "$NOTES"},
-  "mobile": {"versionCode": $MO_CODE, "versionName": "$MO_NAME", "apkUrl": "$BASE/gamenight-mobile.apk", "sha256": "$MO_SHA", "notes": "$NOTES"}
+  "tv": {"versionCode": $TV_CODE, "versionName": "$TV_NAME", "apkUrl": "$BASE/gamenight-tv.apk", "sha256": "$TV_SHA", "notes": $NOTES_JSON},
+  "mobile": {"versionCode": $MO_CODE, "versionName": "$MO_NAME", "apkUrl": "$BASE/gamenight-mobile.apk", "sha256": "$MO_SHA", "notes": $NOTES_JSON}
 }
 JSON
+python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$OUT/update.json" || { echo "update.json no es JSON válido; no se publica" >&2; exit 1; }
 gh release create "$TAG" "$OUT/gamenight-tv.apk" "$OUT/gamenight-mobile.apk" "$OUT/update.json" \
   --repo "$REPO" --title "GameNight $TV_NAME" --notes "${NOTES:-GameNight $TV_NAME}"
 echo "Publicado $TAG: https://github.com/$REPO/releases/tag/$TAG"
