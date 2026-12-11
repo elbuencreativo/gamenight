@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // -PversionCodeOverride=1 sirve para probar el buscador de actualizaciones contra el release publicado.
-        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt() ?: 30
-        versionName = "0.13.6"
+        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt() ?: 31
+        versionName = "0.14.0"
     }
 
     buildTypes {
@@ -57,6 +57,4 @@ dependencies {
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    // org.json real para probar el parseo de Spotify en JVM (el de android.jar son stubs).
-    testImplementation("org.json:json:20240303")
 }

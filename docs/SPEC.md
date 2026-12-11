@@ -16,7 +16,7 @@ Fecha: 2026-11-29 · Estado: borrador para revisar
 | Fuente de verdad | El celular guarda el estado y la TV lo dibuja. |
 | Conexión | Wi-Fi local, sin nube ni cuentas. |
 | Audio | Primero lo visual. La TV no suena por defecto (sección 10). |
-| Spotify | Tarjeta "Sonando" **solo en la TV**, con la misma integración de la API de Spotify que usa Vesper (sección 11). |
+| Spotify | Tarjeta "Sonando" **solo en la TV**, leída de la sesión de medios de la TV (sección 11). |
 
 ## 2. Alcance
 
@@ -171,7 +171,7 @@ Detalles:
 
 - Kotlin y Jetpack Compose en las dos apps. Las dos van en un solo proyecto Gradle con tres módulos.
 - minSdk 26 en las dos. TV de prueba: Onn 4K con Android 14, salida 1080p (igual que Vesper).
-- La TV no persiste nada de las partidas; solo guarda el celular emparejado y los tokens de Spotify.
+- La TV no persiste nada de las partidas; solo guarda el celular emparejado.
 - Las animaciones (ruleta, confeti, podio) son de Compose (Canvas y animate*). Sin Lottie en v1, para no sumar peso en un hardware modesto.
 
 ## 10. Audio: convivir con Spotify
@@ -188,42 +188,30 @@ Detalles:
 
 ## 11. Tarjeta "Sonando" de Spotify (solo TV)
 
-Igual que en Vesper: una tarjeta alargada con lo que suena en la cuenta de Spotify, **en cualquier dispositivo** (la TV, un parlante, el celular).
+Una tarjeta alargada con lo que suena en el **Spotify de esa TV** (`com.spotify.tv.android` o `com.spotify.music`), sea la cuenta que sea.
 
-**Qué se reutiliza de Vesper** (`TVLauncher/app/src/main/java/com/minimal/tvlauncher/`)
-- `data/Spotify.kt`: se copia casi tal cual al módulo `:tv`.
-  - `SpotifyInfo(title, subtitle, coverUrl, device, playing)`.
-  - `parsePlayback()`: lee `GET /v1/me/player?additional_types=episode`. Para canciones usa los artistas; para podcasts, el nombre del programa.
-  - `pickCover()`: elige la imagen más pequeña que tenga al menos 150 px.
-  - `SpotifyRepository`:
-    - Renueva el access token con el refresh token (PKCE, sin secreto, en `accounts.spotify.com/api/token`).
-    - Ante un 401 invalida el token, ante un 429 respeta `Retry-After` y un 204 significa que no suena nada.
-    - Si la autorización fue revocada (400 o 401 al renovar), borra los tokens y la tarjeta se oculta.
-- `ui/SpotifyCard.kt`: la misma lógica (consulta cada 5 s, carátula y tres líneas de texto). En GameNight se usa siempre en su versión **no interactiva** (`interactive = false`).
-- `SpotifyTest.kt`: las mismas pruebas de `parsePlayback` y `pickCover`.
-- Permisos (scopes): `user-read-playback-state user-read-currently-playing`, solo lectura.
+**Cómo lo sabe** (desde 0.14.0; antes usaba la Web API de Spotify con un token enviado por ADB)
+- `MediaSessionManager.getActiveSessions(ComponentName(context, NowPlayingListener::class.java))`; si hay dos sesiones de Spotify, la que está sonando.
+- De la metadata: título, artista (o artista del álbum, o álbum) y carátula como `Bitmap` (ALBUM_ART, ART o DISPLAY_ICON).
+- Estado: PLAYING, BUFFERING o CONNECTING = "Sonando"; PAUSED = "En pausa"; STOPPED, NONE o sin estado = sin tarjeta.
+- Se refresca cada 2 s, localmente y sin red. Sin permiso (`SecurityException`) no hay tarjeta.
+- `NowPlayingListener` es un `NotificationListenerService` vacío: Android lo exige para leer sesiones de medios; no se lee ninguna notificación.
 
-**Autorización** (el mismo flujo de Vesper)
-1. Usar el mismo Client ID de la app de Spotify de Vesper; el Redirect URI `http://127.0.0.1:8888/callback` ya existe.
-2. En la Mac, ejecutar `tools/spotify_auth.py <CLIENT_ID>`. Es una copia del de Vesper, con la salida en `~/.gamenight/spotify.json` para no tocar el archivo de Vesper.
-3. Enviar el archivo a la TV:
-   ```bash
-   adb -s IP:PUERTO push ~/.gamenight/spotify.json /sdcard/Android/data/<paquete-tv>/files/spotify.json
-   ```
-4. La app lo mueve a su almacenamiento interno y borra el archivo enviado. El token nunca va en el APK ni en el repositorio.
-
-> **Importante:** no copiar el refresh token de Vesper. Spotify puede rotar el refresh token al renovarlo y, si dos apps comparten uno, la renovación de una puede invalidar la de la otra. Hay que autorizar GameNight por separado: cada autorización da su propio token y los dos siguen válidos.
+**Permiso** (una vez por TV)
+```bash
+adb -s IP:5555 shell cmd notification allow_listener com.gamenight.tv/com.gamenight.tv.spotify.NowPlayingListener
+```
+La TV informa al celular si lo tiene (`TvStatus`), y Ajustes del celular muestra "Acceso para ver qué suena: concedido / falta". Si falta, tocar la línea manda `OpenNowPlayingAccess` y la TV abre `ACTION_NOTIFICATION_LISTENER_SETTINGS`.
 
 **Dónde se ve en la TV**
 - Arriba a la derecha, 300 × 52 dp, en **Reposo de la noche** y **Marcador**.
 - Se oculta en **Ruleta**, **Podio** y **Campeón de la noche** para no restarles protagonismo, y reaparece con un fundido al terminar.
 - Fondo de superficie al 70 % y texto atenuado: informa sin competir con los puntos.
-- Línea de estado: "Sonando" o "En pausa", más el dispositivo ("En pausa · Parlante sala").
-- Sin autorización, sin red o sin nada sonando: **no se dibuja nada**, ni siquiera un hueco.
+- Línea de estado: "Sonando" o "En pausa".
+- Sin permiso o sin nada sonando: **no se dibuja nada**, ni siquiera un hueco.
 - Se activa o desactiva desde Ajustes del celular (mensaje `Settings`).
 - Incluir el logo de Spotify en la tarjeta, como piden las guías de marca para mostrar metadatos y carátulas de Spotify.
 
-**Más adelante (fuera de v1)**: autorizar desde el celular con PKCE y mandar el token a la TV por la conexión local, para no depender de ADB.
 
 ## 12. Casos límite
 
@@ -237,7 +225,7 @@ Igual que en Vesper: una tarjeta alargada con lo que suena en la cuenta de Spoti
 ## 13. Plan de pruebas
 
 - Unitarias en `:shared`: rotación justa (noche nueva, llegada tardía, partida de un jugador, repetición tras ronda completa), puntaje con deshacer, empates y podio, LOWEST frente a HIGHEST, metas.
-- Unitarias en `:tv`: las pruebas de Spotify portadas de Vesper.
+- Unitarias en `:tv`: permiso de "qué suena" y estados de reproducción de Spotify.
 - Manuales en la Onn 4K:
   - Emparejar por QR y por código.
   - Reconexión tras apagar el Wi-Fi.

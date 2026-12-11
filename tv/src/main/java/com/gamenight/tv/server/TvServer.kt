@@ -1,5 +1,7 @@
 package com.gamenight.tv.server
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import android.content.Context
 import android.os.Build
 import android.provider.Settings as AndroidSettings
@@ -21,6 +23,8 @@ import com.gamenight.shared.protocol.DiceRolled
 import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.Settings
 import com.gamenight.shared.protocol.Snapshot
+import com.gamenight.shared.protocol.OpenNowPlayingAccess
+import com.gamenight.shared.protocol.TvStatus
 import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.protocol.buildPairUri
 import com.gamenight.shared.protocol.decode
@@ -62,6 +66,18 @@ private const val MAX_FRAME_BYTES = 256 * 1024
 private const val AUTH_TIMEOUT_MS = 10_000L
 
 /** Servidor WebSocket de la TV: un solo celular controla; la TV dibuja lo último que recibió. */
+/**
+ * Un solo servidor por proceso: si Android recrea la actividad (al volver de otra pantalla, un cambio de
+ * configuración…), la nueva usa el mismo servidor y el celular sigue conectado. Antes cada actividad creaba el suyo
+ * y la conexión quedaba en el servidor viejo, sin pantalla.
+ */
+object TvServerHolder {
+    @Volatile private var instance: TvServer? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    fun get(context: Context): TvServer =
+        instance ?: synchronized(this) { instance ?: TvServer(context.applicationContext, scope).also { instance = it } }
+}
+
 class TvServer(private val context: Context, private val scope: CoroutineScope) {
     val tvName: String = AndroidSettings.Global.getString(context.contentResolver, "device_name") ?: Build.MODEL
 
@@ -70,6 +86,17 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
     val ui: StateFlow<TvUiState> = _ui.asStateFlow()
     private val _moments = MutableSharedFlow<Message>(extraBufferCapacity = 16)
     val moments: SharedFlow<Message> = _moments.asSharedFlow()
+    private val _accessRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** El celular pidió abrir el acceso a notificaciones de esta TV (para ver qué suena). */
+    val accessRequests: SharedFlow<Unit> = _accessRequests.asSharedFlow()
+    @Volatile private var nowPlayingAccess = false
+
+    /** Llamado al cambiar el permiso de "qué suena": se avisa al celular conectado. */
+    fun setNowPlayingAccess(granted: Boolean) {
+        if (granted == nowPlayingAccess) return
+        nowPlayingAccess = granted
+        active?.let { send(it, TvStatus(granted)) }
+    }
     private val _settings = MutableStateFlow(Settings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
@@ -137,6 +164,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
             is Snapshot -> { lastScreen = m.screen; refreshUi() }
             is Settings -> _settings.value = m
             is SlotSpin, is DiceRolled, is ScoreChanged, is LeadChanged -> _moments.tryEmit(m)
+            OpenNowPlayingAccess -> _accessRequests.tryEmit(Unit)
             else -> Unit
         }
     }
@@ -150,6 +178,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
                 if (old != null && old != conn) runCatching { old.close() }
                 saveToken(r.deviceToken)
                 send(conn, Paired(r.deviceToken, tvName))
+                send(conn, TvStatus(nowPlayingAccess))
                 refreshUi()
             }
             AuthResult.NeedsConfirmation -> {
@@ -178,6 +207,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
             if (old != null && old != conn) runCatching { old.close() }
             saveToken(token)
             send(conn, Paired(token, tvName))
+            send(conn, TvStatus(nowPlayingAccess))
         } else {
             send(conn, Rejected(RejectReason.DECLINED))
             runCatching { conn.close() }

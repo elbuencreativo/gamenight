@@ -28,5 +28,16 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Permite leer qué suena en Spotify (sesión de medios de la TV); no lee notificaciones. -->
+        <service
+            android:name=".spotify.NowPlayingListener"
+            android:exported="true"
+            android:label="GameNight · qué suena"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

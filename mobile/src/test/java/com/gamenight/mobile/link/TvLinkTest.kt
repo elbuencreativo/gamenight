@@ -10,6 +10,8 @@ import com.gamenight.shared.protocol.ScoreChanged
 import com.gamenight.shared.protocol.Settings
 import com.gamenight.shared.protocol.Snapshot
 import com.gamenight.shared.protocol.TvScreen
+import com.gamenight.shared.protocol.TvStatus
+import com.gamenight.shared.protocol.OpenNowPlayingAccess
 import com.gamenight.shared.protocol.decode
 import com.gamenight.shared.protocol.encode
 import kotlin.test.Test
@@ -143,5 +145,19 @@ class TvLinkTest {
         val t = FakeTransport(); val l = link(t)
         l.resume(); runCurrent()
         assertEquals(0, t.attempts)
+    }
+
+    @Test fun tvStatus_trackedWhileConnected_andAccessRequestSent() = runTest {
+        val t = FakeTransport(); val l = link(t)
+        l.pairWithCode("10.0.0.2", 47800, "1234"); runCurrent()
+        val c = t.connections.single()
+        c.receive(Paired("dev", "Sala")); c.receive(TvStatus(nowPlayingAccess = false)); runCurrent()
+        assertEquals(TvStatus(false), l.tvStatus.value)
+        l.openNowPlayingAccess(); runCurrent()
+        assertEquals(OpenNowPlayingAccess, c.sent.last())
+        c.receive(TvStatus(nowPlayingAccess = true)); runCurrent()
+        assertEquals(TvStatus(true), l.tvStatus.value)
+        c.close(); runCurrent()
+        assertEquals(null, l.tvStatus.value)
     }
 }

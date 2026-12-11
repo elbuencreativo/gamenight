@@ -74,11 +74,18 @@ data class Auth(val protocolVersion: Int, val phoneName: String, val pairToken: 
 @Serializable @SerialName("dice_rolled") data class DiceRolled(val nonce: Long) : Message
 @Serializable @SerialName("settings")
 data class Settings(val showSpotify: Boolean = true, val soundsOn: Boolean = false, val timerSounds: Boolean = true) : Message
+/** Pide a la TV abrir su pantalla de acceso a notificaciones (para la tarjeta "qué suena"). */
+@Serializable @SerialName("open_now_playing_access") data object OpenNowPlayingAccess : Message
 
 // TV -> celular
 @Serializable @SerialName("paired") data class Paired(val deviceToken: String, val tvName: String) : Message
 @Serializable @SerialName("rejected") data class Rejected(val reason: RejectReason) : Message
 @Serializable @SerialName("awaiting_confirmation") data object AwaitingConfirmation : Message
+/**
+ * Estado de la TV que el celular muestra en Ajustes. [nowPlayingAccess]: la TV tiene el acceso a notificaciones que
+ * Android exige para leer qué suena en su Spotify. Se envía al emparejar y cada vez que cambia.
+ */
+@Serializable @SerialName("tv_status") data class TvStatus(val nowPlayingAccess: Boolean) : Message
 
 @Serializable
 enum class RejectReason { BAD_CREDENTIALS, PROTOCOL_MISMATCH, DECLINED }

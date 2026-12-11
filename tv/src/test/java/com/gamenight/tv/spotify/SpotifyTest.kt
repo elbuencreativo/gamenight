@@ -1,42 +1,33 @@
 package com.gamenight.tv.spotify
 
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import android.media.session.PlaybackState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SpotifyTest {
-    @Test fun parsesATrackWithArtistsAndDevice() {
-        val json = JSONObject(
-            """{"is_playing":true,"device":{"name":"Sala"},
-                "item":{"type":"track","name":"Song 2","artists":[{"name":"Blur"},{"name":"Otro"}],
-                "album":{"images":[{"url":"https://i/640","width":640},{"url":"https://i/300","width":300},{"url":"https://i/64","width":64}]}}}""",
-        )
-        val info = parsePlayback(json)!!
-        assertEquals("Song 2", info.title)
-        assertEquals("Blur, Otro", info.subtitle)
-        assertEquals("Sala", info.device)
-        assertTrue(info.playing)
-        assertEquals("https://i/300", info.coverUrl) // la más pequeña que aún se ve bien
+    private val pkg = "com.gamenight.tv"
+
+    @Test fun accessDetectsOurListener() {
+        assertTrue(isNowPlayingAccessEnabled("$pkg/$pkg.spotify.NowPlayingListener", pkg))
+        assertTrue(isNowPlayingAccessEnabled("com.otra/.X:$pkg/.spotify.NowPlayingListener", pkg))
+        assertFalse(isNowPlayingAccessEnabled("com.otra/.X", pkg))
+        assertFalse(isNowPlayingAccessEnabled("com.gamenight.tvx/.X", pkg))
+        assertFalse(isNowPlayingAccessEnabled(null, pkg))
+        assertFalse(isNowPlayingAccessEnabled("", pkg))
     }
 
-    @Test fun parsesAnEpisodeWithShowName() {
-        val json = JSONObject(
-            """{"is_playing":false,"item":{"type":"episode","name":"Cap 1","show":{"name":"Mi podcast"},
-                "images":[{"url":"https://p/300","width":300}]}}""",
-        )
-        val info = parsePlayback(json)!!
-        assertEquals("Mi podcast", info.subtitle)
-        assertFalse(info.playing)
-        assertNull(info.device)
+    @Test fun playbackStates() {
+        assertEquals(true, playingFor(PlaybackState.STATE_PLAYING))
+        assertEquals(true, playingFor(PlaybackState.STATE_BUFFERING))
+        assertEquals(true, playingFor(PlaybackState.STATE_CONNECTING))
+        assertEquals(false, playingFor(PlaybackState.STATE_PAUSED))
+        assertNull(playingFor(PlaybackState.STATE_STOPPED))
+        assertNull(playingFor(PlaybackState.STATE_NONE))
+        assertNull(playingFor(null))
     }
 
-    @Test fun nothingPlayingIsNull() {
-        assertNull(parsePlayback(JSONObject("""{"is_playing":false,"currently_playing_type":"ad"}""")))
-        assertNull(pickCover(JSONArray("[]")))
-        assertNull(pickCover(null))
-    }
+    @Test fun bothSpotifyApps() = assertEquals(setOf("com.spotify.tv.android", "com.spotify.music"), SPOTIFY_PACKAGES)
 }

@@ -46,7 +46,7 @@ private fun Headline(text: String) = BasicText(text, style = TextStyle(color = N
 @Composable
 fun WaitingScreen(state: TvUiState.Waiting, updateLine: String = "", versionName: String = "") {
     Box(Modifier.fillMaxSize()) {
-        if (versionName.isNotEmpty()) TvText("v$versionName", 12.sp, Palette.TextMuted, modifier = Modifier.align(Alignment.TopEnd).padding(end = 34.dp, top = 28.dp))
+        if (versionName.isNotEmpty()) TvText("v$versionName", 12.sp, Palette.TextMuted, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 28.dp)) // abajo: arriba va la tarjeta de Spotify
         if (state.message == null) PairingContent(state) else ConnectedContent(state.message)
         if (updateLine.isNotEmpty()) TvText(updateLine, 12.sp, Palette.TextMuted, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp))
     }

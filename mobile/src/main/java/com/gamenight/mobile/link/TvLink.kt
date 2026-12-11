@@ -10,6 +10,8 @@ import com.gamenight.shared.protocol.RejectReason
 import com.gamenight.shared.protocol.Rejected
 import com.gamenight.shared.protocol.Settings
 import com.gamenight.shared.protocol.Snapshot
+import com.gamenight.shared.protocol.OpenNowPlayingAccess
+import com.gamenight.shared.protocol.TvStatus
 import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.protocol.backoffDelayMs
 import com.gamenight.shared.protocol.decode
@@ -54,6 +56,9 @@ class TvLink(
     private val _rejected = MutableSharedFlow<RejectReason>(extraBufferCapacity = 4)
     /** La TV rechazó las credenciales guardadas (hay que olvidarla y volver a emparejar). */
     val rejections: SharedFlow<RejectReason> = _rejected.asSharedFlow()
+    private val _tvStatus = MutableStateFlow<TvStatus?>(null)
+    /** Lo último que informó la TV conectada; null sin conexión o si la TV es de una versión que no lo envía. */
+    val tvStatus: StateFlow<TvStatus?> = _tvStatus.asStateFlow()
 
     private val sendLock = Mutex()
     private var job: Job? = null
@@ -75,6 +80,7 @@ class TvLink(
 
     fun forget() {
         job?.cancel(); job = null; conn = null; lastTarget = null; paused = false
+        _tvStatus.value = null
         _status.value = LinkStatus.UNPAIRED
     }
 
@@ -102,6 +108,9 @@ class TvLink(
             if (screenChanged) send(c, Snapshot(screen))
         }
     }
+
+    /** Pide a la TV abrir su pantalla de acceso a notificaciones (para ver qué suena). */
+    fun openNowPlayingAccess() = moment(OpenNowPlayingAccess)
 
     /** Animaciones puntuales: se envían solo si hay conexión; si no, se descartan. */
     fun moment(m: Message) {
@@ -140,6 +149,7 @@ class TvLink(
                             _paired.emit(PairedTv(m.tvName, target.host, target.port, m.deviceToken))
                         }
                         AwaitingConfirmation -> _status.value = LinkStatus.AWAITING_TV_CONFIRMATION
+                        is TvStatus -> _tvStatus.value = m
                         is Rejected -> {
                             _status.value = if (m.reason == RejectReason.BAD_CREDENTIALS) LinkStatus.UNPAIRED else LinkStatus.REJECTED
                             _rejected.emit(m.reason)
@@ -155,6 +165,7 @@ class TvLink(
                 // Stop o error de red: se trata como conexión cerrada.
             }
             conn = null
+            _tvStatus.value = null
             if (stop) { runCatching { c.close() }; return }
             _status.value = LinkStatus.CONNECTING
             delayFn(backoffDelayMs(attempt++))

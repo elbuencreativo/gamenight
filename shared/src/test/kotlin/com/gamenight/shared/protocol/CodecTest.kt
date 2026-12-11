@@ -42,4 +42,8 @@ class CodecTest {
         val waiting = Snapshot(TvScreen.Rules("", ""))
         assertEquals(waiting, decode(encode(waiting)))
     }
+
+    @Test fun nowPlayingAccessMessages_roundTrip() {
+        listOf(TvStatus(true), TvStatus(false), OpenNowPlayingAccess).forEach { assertEquals(it, decode(encode(it))) }
+    }
 }

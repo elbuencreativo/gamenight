@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import com.gamenight.shared.update.UPDATE_INTERVAL_MS
+import android.content.Intent
 import com.gamenight.shared.update.UpdateApp
 import com.gamenight.tv.audio.Sounds
 import com.gamenight.design.useFullMotion
@@ -20,6 +21,7 @@ import com.gamenight.updater.installedVersionName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.gamenight.tv.server.TvServer
+import com.gamenight.tv.server.TvServerHolder
 import com.gamenight.tv.spotify.SpotifyRepository
 import com.gamenight.tv.server.TvUiState
 import com.gamenight.tv.ui.TvRoot
@@ -34,10 +36,19 @@ class TvActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         useFullMotion() // animaciones a velocidad normal aunque la TV tenga las animaciones apagadas
-        server = TvServer(applicationContext, lifecycleScope)
+        server = TvServerHolder.get(this) // sobrevive si Android recrea la actividad
         server.start()
         sounds = Sounds(this)
         val spotify = SpotifyRepository(applicationContext)
+        // El celular muestra en Ajustes si esta TV tiene el acceso para ver qué suena (y puede pedir abrirlo).
+        lifecycleScope.launch { while (true) { server.setNowPlayingAccess(spotify.accessGranted); delay(ACCESS_CHECK_MS) } }
+        lifecycleScope.launch {
+            server.accessRequests.collect {
+                runCatching {
+                    startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
         updates = UpdateController(GitHubUpdateSource(applicationContext, UpdateApp.TV), installedVersionCode(this), lifecycleScope)
         // Busca sola al abrir y cada 12 h mientras la app sigue abierta.
         lifecycleScope.launch { while (true) { if (updates.state.value !is UpdateUiState.Available) updates.check(); delay(UPDATE_INTERVAL_MS) } }
@@ -73,10 +84,14 @@ class TvActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        server.stop()
+        // Solo al salir de verdad (Atrás dos veces); si Android recrea la actividad, el servidor sigue.
+        if (isFinishing) server.stop()
         sounds.release()
         super.onDestroy()
     }
 }
 
 private const val EXIT_WINDOW_MS = 2_500L
+
+/** Cada cuánto se revisa si esta TV tiene el acceso para ver qué suena. */
+private const val ACCESS_CHECK_MS = 5_000L

@@ -71,14 +71,15 @@ adb -s <celular> install -r mobile/build/outputs/apk/release/mobile-release.apk
 
 ## Spotify (solo TV)
 
-GameNight usa la misma integración que Vesper, pero con **su propia autorización**: no copies el token de Vesper, porque Spotify puede rotarlo y una app dejaría sin acceso a la otra.
+La tarjeta "qué suena" lee la **sesión de medios de Android de la TV**: muestra lo que suena en el Spotify instalado en esa TV, sea la cuenta que sea. No usa la Web API de Spotify, ni cuentas, ni tokens, ni internet.
+
+Android solo deja leer las sesiones de medios a una app con **acceso a notificaciones** (GameNight no lee ninguna notificación). Se concede una vez por ADB en cada TV:
 
 ```bash
-python3 tools/spotify_auth.py <CLIENT_ID>
-adb -s IP:PUERTO push ~/.gamenight/spotify.json /sdcard/Android/data/com.gamenight.tv/files/spotify.json
+adb -s IP:5555 shell cmd notification allow_listener com.gamenight.tv/com.gamenight.tv.spotify.NowPlayingListener
 ```
 
-GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, esa TV necesita **su propia** autorización (vuelve a correr el script antes de enviarla), por la misma razón. El Client ID puede ser el mismo de Vesper (su Redirect URI `http://127.0.0.1:8888/callback` ya está registrado). La TV mueve el archivo a su almacenamiento interno y lo borra. La tarjeta se activa o desactiva en **Ajustes** del celular.
+En **Ajustes** del celular, la línea "Acceso para ver qué suena" dice si la TV conectada lo tiene; si falta, tocarla abre esa pantalla en la TV (algunas Google TV no la muestran: entonces, por ADB). La tarjeta se activa o desactiva en el mismo Ajustes.
 
 ## Verificación en dispositivos
 
@@ -96,7 +97,7 @@ GameNight se usa solo en la TV "Teatro". Si algún día se instala en otra TV, e
 | Sonidos encendidos: Spotify baja el volumen un instante y sigue | ✅ foco "duck", liberado a los 1,5 s |
 | App del celular completa (pantallas, QR, Wi-Fi 20 s) | Pendiente (necesita un celular real) |
 | Legibilidad a 3 m y fluidez | Pendiente (la Onn no permite capturas de pantalla) |
-| Tarjeta de Spotify | ✅ en Teatro: canción, artista, logo y dispositivo; la TV importó y borró el archivo enviado |
+| Tarjeta de Spotify | ✅ en Teatro: canción, artista, carátula y logo, leídos de la sesión de medios de la TV |
 | Buscar actualización en la TV (0.1 → 0.2.0 desde GitHub, verificación SHA-256, instalador de Android) | ✅ en Teatro |
 | Buscar actualización en el celular | ✅ 0.2.0 → 0.2.1 desde Ajustes |
 | Matar la app del celular a mitad de partida → "Continuar noche" | Cubierto por prueba unitaria |

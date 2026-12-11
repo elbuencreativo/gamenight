@@ -1,6 +1,7 @@
 package com.gamenight.mobile.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
@@ -30,7 +31,9 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             Text("TV", style = MaterialTheme.typography.titleMedium)
             Text(settings.tvName?.let { "Emparejada con $it" } ?: "Sin TV emparejada", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
-            SettingSwitch("Tarjeta de Spotify en la TV", "Muestra lo que suena en tu casa.", settings.showSpotify) { scope.launch { s.setShowSpotify(it) } }
+            SettingSwitch("Tarjeta de Spotify en la TV", "Muestra lo que suena en el Spotify de la TV, sea la cuenta que sea. No usa tu cuenta ni internet.",
+                settings.showSpotify) { scope.launch { s.setShowSpotify(it) } }
+            NowPlayingAccessLine(app.tvLink.tvStatus.collectAsStateWithLifecycle().value?.nowPlayingAccess) { app.tvLink.openNowPlayingAccess() }
             SettingSwitch("Sonidos en la TV", "Tragaperras, dados y podio: clips cortos que bajan la música un instante.", settings.soundsOn) { scope.launch { s.setSounds(it) } }
             SettingSwitch("Sonidos del reloj", "Tic-tac que se acelera y buzzer al llegar a cero.", settings.timerSounds) { scope.launch { s.setTimerSounds(it) } }
             Text("Celular", style = MaterialTheme.typography.titleMedium)
@@ -49,6 +52,20 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             UpdateSection(app.updates)
             androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
         }
+    }
+}
+
+/** Estado del acceso de la TV para leer qué suena; si falta, tocarla abre esa pantalla en la TV. null = TV sin conectar. */
+@Composable
+private fun NowPlayingAccessLine(granted: Boolean?, openOnTv: () -> Unit) {
+    val (state, detail) = when (granted) {
+        true -> "concedido" to "La TV puede ver qué suena en su Spotify."
+        false -> "falta" to "Toca para abrir el permiso en la TV (Acceso a notificaciones → GameNight). Si la TV no lo muestra, se concede por ADB."
+        null -> "sin datos" to "Conecta la TV para ver el estado."
+    }
+    Column(Modifier.fillMaxWidth().then(if (granted == false) Modifier.clickable(onClick = openOnTv) else Modifier)) {
+        Text("Acceso para ver qué suena: $state", color = if (granted == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
