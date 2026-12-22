@@ -1,5 +1,8 @@
 package com.gamenight.mobile.ui
 
+import com.gamenight.mobile.domain.SlotDraft
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.material3.TextButton
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -84,11 +87,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ---------------- Primer jugador ----------------
 
+private const val MAX_SLOT_PLAYERS = 12
+
+/** Dos modos sobre la misma lista: quién empieza (siempre giran todos) y sorteo (quien sale queda eliminado). */
 @Composable
 fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvConnected: Boolean, nav: Nav) {
     val scope = rememberCoroutineScope()
     val view = LocalView.current
-    val names = remember { mutableStateListOf("", "", "") }
+    val first = state.first
+    val drafts = remember { app.tools.state.value.first.drafts.toMutableStateList() }
     val saved by app.names.names.collectAsStateWithLifecycle()
     var spin by remember { mutableStateOf<Pair<String, Long>?>(null) }
     var revealed by remember { mutableStateOf<String?>(null) }
@@ -98,50 +105,92 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
         if (settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         pop.snapTo(0f); pop.animateTo(1f, tween(900, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
     }
-    val players = state.first.players
-    val winner = players.firstOrNull { it.id == revealed }
-    Box(Modifier.fillMaxSize()) {
-        Page("Primer jugador", nav, bottomBar = {
-            NeonPrimaryButton(if (spin == null) "Girar" else "Girar de nuevo", {
-                app.tools.setFirstPlayers(names.toList())
-                scope.launch {
-                    app.names.remember(names.toList())
-                    app.tools.spin()
-                    revealed = null
-                    app.tools.state.value.first.winnerId?.let { spin = it to System.nanoTime() }
-                }
-            }, Modifier.fillMaxWidth().padding(16.dp), height = 64.dp)
-        }) { pad ->
-            LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (players.isNotEmpty() && spin != null) {
-                            Box(contentAlignment = Alignment.Center) {
-                                SoftSpotlight(Modifier.size(340.dp), winner != null)
-                                SlotMachine(players.map { SlotEntry(it.id, it.name, it.color) }, spin, null,
-                                    rowHeight = 62.dp, width = 320.dp, textSize = 26.sp,
-                                    onTick = { if (!tvConnected) app.sounds.tick() },
-                                    onStop = { revealed = it })
-                            }
-                            Column(Modifier.height(86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
-                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (winner != null) { Text("EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp); ShimmerText(winner.name, 36.sp, key = spin) }
-                            }
-                        } else {
-                            Text("🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
+    fun edited() = app.tools.setFirstPlayers(drafts.toList())
+    fun clearReel() { spin = null; revealed = null }
+    val spinning = spin != null && revealed == null
+    val winner = first.players.firstOrNull { it.id == revealed }
+    // Mientras gira, el orden no muestra a quien está por salir.
+    val drawn = if (spinning) first.drawn.filter { it.id != first.winnerId } else first.drawn
+    val allOut = first.draw && first.remaining.isEmpty()
+    Page("Primer jugador", nav, bottomBar = {
+        NeonPrimaryButton(when {
+            allOut && !spinning -> "Empezar otro sorteo"
+            first.draw -> if (first.drawn.isEmpty()) "Sortear" else "Sacar al siguiente"
+            spin == null -> "Girar"
+            else -> "Girar de nuevo"
+        }, {
+            if (allOut) { clearReel(); app.tools.restartDraw() } else scope.launch {
+                app.names.remember(drafts.map { it.name })
+                app.tools.spin()
+                revealed = null
+                app.tools.state.value.first.winnerId?.let { spin = it to System.nanoTime() }
+            }
+        }, Modifier.fillMaxWidth().padding(16.dp), enabled = !(first.draw && spinning), height = 64.dp)
+    }) { pad ->
+        LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item(key = "top") {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(false to "Quién empieza", true to "Sorteo sin repetir").forEach { (draw, label) ->
+                            FilterChip(first.draw == draw, { if (first.draw != draw) { clearReel(); app.tools.setDrawMode(draw) } }, label = { Text(label) })
                         }
-                        Spacer(Modifier.height(12.dp))
-                        Text("Jugadores", style = MaterialTheme.typography.titleMedium)
-                        Stepper(names.size, { n ->
-                            while (names.size < n) names += ""
-                            while (names.size > n) names.removeAt(names.lastIndex)
-                        }, min = 2, max = 12)
                     }
-                }
-                items(names.size) { i ->
-                    NameField(names[i], { names[i] = it }, defaultName(i), saved, names.filterIndexed { k, _ -> k != i }, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    if (first.players.isNotEmpty() && spin != null) {
+                        Box(contentAlignment = Alignment.Center) {
+                            SoftSpotlight(Modifier.size(340.dp), winner != null)
+                            SlotMachine(first.players.map { SlotEntry(it.id, it.name, it.color) }, spin, null,
+                                rowHeight = 62.dp, width = 320.dp, textSize = 26.sp,
+                                onTick = { if (!tvConnected) app.sounds.tick() },
+                                onStop = { revealed = it })
+                        }
+                        Column(Modifier.height(86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (winner != null) {
+                                Text(if (first.draw) "${drawn.size}.º EN SALIR" else "EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
+                                ShimmerText(winner.name, 36.sp, key = spin)
+                            }
+                        }
+                    } else {
+                        Text(if (first.draw) "¿Quién sale?" else "🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
+                        if (first.draw) Text("Quien sale queda eliminado, hasta que salgan todos.", fontSize = 13.sp, color = Neon.Muted, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    if (first.draw && drawn.isNotEmpty()) DrawOrder(drawn.map { it.name }, drafts.size - drawn.size, enabled = !spinning) {
+                        clearReel(); app.tools.restartDraw()
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Jugadores", style = MaterialTheme.typography.titleMedium)
+                    Stepper(drafts.size, { n ->
+                        // El número libre más bajo: así "Jugador 2" no aparece dos veces tras quitar a alguien.
+                        while (drafts.size < n) drafts += SlotDraft((1..MAX_SLOT_PLAYERS).first { k -> drafts.none { it.number == k } })
+                        while (drafts.size > n) drafts.removeAt(drafts.lastIndex)
+                        edited()
+                    }, min = 2, max = MAX_SLOT_PLAYERS)
                 }
             }
+            items(drafts, key = { it.number }) { d ->
+                val out = if (first.draw) drawn.indexOfFirst { it.id == d.player.id } else -1
+                Row(Modifier.fillMaxWidth().animateItem().alpha(if (out >= 0) 0.55f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    NameField(d.name, { v -> drafts[drafts.indexOfFirst { it.number == d.number }] = d.copy(name = v); edited() }, defaultName(d.number - 1), saved,
+                        drafts.filter { it.number != d.number }.map { it.name }, Modifier.weight(1f),
+                        label = if (out >= 0) "Ya salió · ${out + 1}.º" else "Nombre (opcional)")
+                    if (drafts.size > 2) Box(Modifier.padding(top = 16.dp)) { RemoveButton(d.player.name) { drafts.removeAll { it.number == d.number }; edited() } }
+                }
+            }
+        }
+    }
+}
+
+/** Orden de salida del sorteo y cuántos faltan. */
+@Composable
+private fun DrawOrder(names: List<String>, left: Int, enabled: Boolean, onRestart: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (left > 0) "Orden · faltan $left" else "Orden final", Modifier.weight(1f), color = Neon.Muted, fontSize = 13.sp)
+                if (left > 0) TextButton(onRestart, enabled = enabled) { Text("Reiniciar") }
+            }
+            names.forEachIndexed { i, n -> Text("${i + 1}. $n", color = Neon.Text, modifier = Modifier.padding(vertical = 2.dp)) }
         }
     }
 }

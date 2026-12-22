@@ -69,9 +69,11 @@ class TvLink(
     @Volatile private var screen: TvScreen? = null
     @Volatile private var settings: Settings = Settings()
 
-    fun pairWithUri(uri: String) {
-        val i = parsePairUri(uri) ?: return
+    /** false si [uri] no es un código de GameNight. */
+    fun pairWithUri(uri: String): Boolean {
+        val i = parsePairUri(uri) ?: return false
         start(Target(i.host, i.port, i.token, null, null))
+        return true
     }
 
     fun pairWithCode(host: String, port: Int, code: String) = start(Target(host, port, null, code, null))

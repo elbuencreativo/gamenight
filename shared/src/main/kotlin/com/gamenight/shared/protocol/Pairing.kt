@@ -12,6 +12,11 @@ fun buildPairUri(info: PairInfo): String =
 
 fun parsePairUri(uri: String): PairInfo? {
     if (!uri.startsWith(PAIR_PREFIX)) return null
+    // Un QR ajeno puede traer cualquier cosa (p. ej. un "%" suelto): se rechaza, no se cae.
+    return runCatching { parseParams(uri) }.getOrNull()
+}
+
+private fun parseParams(uri: String): PairInfo? {
     val params = uri.removePrefix(PAIR_PREFIX).split('&').mapNotNull { part ->
         val i = part.indexOf('=')
         if (i <= 0) null else part.substring(0, i) to URLDecoder.decode(part.substring(i + 1), "UTF-8")

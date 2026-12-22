@@ -29,7 +29,13 @@ sealed interface TvScreen {
     data class Podium(val title: String, val placements: List<PlacementView>) : TvScreen
 
     @Serializable @SerialName("first_player")
-    data class FirstPlayer(val players: List<PlayerView>, val winnerId: String? = null) : TvScreen
+    data class FirstPlayer(
+        val players: List<PlayerView>,
+        val winnerId: String? = null,
+        /** Sorteo sin repetir: quien sale queda eliminado y [drawn] guarda el orden de salida (incluye a [winnerId]). */
+        val draw: Boolean = false,
+        val drawn: List<PlayerView> = emptyList(),
+    ) : TvScreen
 
     @Serializable @SerialName("dice")
     data class Dice(val pool: List<DieKind>, val modifier: Int, val roll: DiceRoll? = null) : TvScreen

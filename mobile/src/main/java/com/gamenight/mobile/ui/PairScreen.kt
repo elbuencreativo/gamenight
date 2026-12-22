@@ -1,5 +1,6 @@
 package com.gamenight.mobile.ui
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,13 +53,14 @@ fun PairScreen(app: GameNightApp, nav: Nav) {
         PageColumn(pad) {
             Text(linkLabel(status), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = {
-                val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-                GmsBarcodeScanning.getClient(context, options).startScan()
-                    .addOnSuccessListener { code ->
-                        val raw = code.rawValue.orEmpty()
-                        if (raw.startsWith("gamenight://")) app.tvLink.pairWithUri(raw) else error = "Ese no es un código de GameNight."
-                    }
-                    .addOnFailureListener { error = "No se pudo abrir el escáner. Usa el código de 4 dígitos." }
+                // El escáner lo pone Google Play Services: si falta o falla en este celular, se ofrece el código, sin cerrar la app.
+                val failed = { e: Exception -> Log.w("GameNight", "No se leyó el QR", e); error = "No se leyó ningún código. Si el escáner no abre, usa \"Escribir IP y código de la TV\"." }
+                try {
+                    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+                    GmsBarcodeScanning.getClient(context, options).startScan()
+                        .addOnSuccessListener { code -> if (!app.tvLink.pairWithUri(code.rawValue.orEmpty())) error = "Ese no es un código de GameNight." }
+                        .addOnFailureListener { failed(it) }
+                } catch (e: Exception) { failed(e) }
             }, Modifier.fillMaxWidth().height(56.dp)) { Text("Escanear QR de la TV") }
             Text("TVs en tu red", style = MaterialTheme.typography.titleMedium)
             if (tvs.isEmpty()) Text("Buscando… abre GameNight en la TV.", color = MaterialTheme.colorScheme.onSurfaceVariant)

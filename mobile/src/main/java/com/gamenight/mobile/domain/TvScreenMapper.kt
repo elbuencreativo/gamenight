@@ -8,6 +8,7 @@ import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.rules.placements
 
 private fun CounterPlayer.view() = PlayerView(id, name, color)
+private fun SlotPlayer.view() = PlayerView(id, name, color)
 
 /** Lo que la TV debe mostrar; null = sin herramienta abierta o contador sin configurar. */
 fun toTvScreen(state: ToolsState, now: Long): TvScreen? = when (state.active) {
@@ -25,7 +26,7 @@ fun toTvScreen(state: ToolsState, now: Long): TvScreen? = when (state.active) {
         }
     }
     Tool.FIRST_PLAYER -> state.first.takeIf { it.players.isNotEmpty() }?.let { f ->
-        TvScreen.FirstPlayer(f.players.map { PlayerView(it.id, it.name, it.color) }, f.winnerId)
+        TvScreen.FirstPlayer(f.players.map { it.view() }, f.winnerId, f.draw, if (f.draw) f.drawn.map { it.view() } else emptyList())
     }
     Tool.DICE -> TvScreen.Dice(state.dice.pool, state.dice.modifier, state.dice.roll)
     Tool.LIFE -> state.life?.let { TvScreen.Life(it) }

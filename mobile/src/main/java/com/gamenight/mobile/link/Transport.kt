@@ -29,9 +29,11 @@ class OkHttpTransport(
     private val client: OkHttpClient = OkHttpClient.Builder().pingInterval(5, TimeUnit.SECONDS).build(),
 ) : Transport {
     override suspend fun connect(host: String, port: Int): Connection? {
+        // OkHttp lanza excepción con una dirección mal formada; aquí es solo "no se pudo conectar".
+        val request = runCatching { Request.Builder().url("ws://$host:$port/ws").build() }.getOrNull() ?: return null
         val inbox = Channel<String>(Channel.UNLIMITED)
         val opened = CompletableDeferred<Boolean>()
-        val ws = client.newWebSocket(Request.Builder().url("ws://$host:$port/ws").build(), object : WebSocketListener() {
+        val ws = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { opened.complete(true) }
             override fun onMessage(webSocket: WebSocket, text: String) { inbox.trySend(text) }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); inbox.close() }

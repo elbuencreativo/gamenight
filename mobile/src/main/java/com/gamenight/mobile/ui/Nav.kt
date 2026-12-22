@@ -1,5 +1,9 @@
 package com.gamenight.mobile.ui
 
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -78,7 +82,7 @@ fun GameNightRoot(app: GameNightApp) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun Page(
     title: String,
@@ -89,7 +93,11 @@ fun Page(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     NeonBackground(Modifier.fillMaxSize()) {
+        // La app dibuja de borde a borde, así que Android no la encoge con el teclado: hay que dejarle el espacio, o tapa
+        // el campo que se está escribiendo. La barra inferior se oculta mientras tanto para que quepan más campos.
+        val typing = WindowInsets.isImeVisible
         Scaffold(
+            modifier = Modifier.imePadding(),
             topBar = {
                 TopAppBar(
                     // Marca GameNight pequeña en todas las pantallas y el título debajo.
@@ -110,7 +118,7 @@ fun Page(
                     ),
                 )
             },
-            bottomBar = bottomBar,
+            bottomBar = { if (!typing) bottomBar() },
             floatingActionButton = fab,
             containerColor = Color.Transparent,
             // Sin esto el contenido no tiene color de texto y Android lo pinta negro.

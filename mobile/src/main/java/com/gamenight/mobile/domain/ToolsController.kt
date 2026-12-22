@@ -48,7 +48,24 @@ data class CounterState(
 }
 
 data class SlotPlayer(val id: String, val name: String, val color: Long)
-data class FirstPlayerState(val players: List<SlotPlayer> = emptyList(), val winnerId: String? = null)
+/** Jugador anotado para girar. [number] es fijo aunque se quiten otros: da el id, el color y el nombre por defecto. */
+data class SlotDraft(val number: Int, val name: String = "") {
+    val player: SlotPlayer get() = SlotPlayer("p$number", name.trim().ifEmpty { defaultName(number - 1) },
+        DefaultPlayerColors[(number - 1) % DefaultPlayerColors.size])
+}
+
+data class FirstPlayerState(
+    val drafts: List<SlotDraft> = List(3) { SlotDraft(it + 1) },
+    /** Los que van en el carrete del último giro; vacío si no se ha girado. */
+    val players: List<SlotPlayer> = emptyList(),
+    val winnerId: String? = null,
+    /** Sorteo sin repetir: cada giro elimina a quien sale, hasta que salgan todos. */
+    val draw: Boolean = false,
+    /** Orden de salida del sorteo. */
+    val drawn: List<SlotPlayer> = emptyList(),
+) {
+    val remaining: List<SlotPlayer> get() = drafts.map { it.player }.filter { p -> drawn.none { it.id == p.id } }
+}
 data class DiceState(val pool: List<DieKind> = emptyList(), val modifier: Int = 0, val roll: DiceRoll? = null)
 
 data class TimerState(
@@ -185,6 +202,13 @@ class ToolsController(
 
     fun dismissPodium() = _state.update { it.copy(counter = it.counter.copy(podium = null)) }
 
+    /** Quita a un jugador de la partida en curso, con sus puntos y su historial. Siempre queda al menos uno. */
+    suspend fun removePlayer(playerId: String) {
+        val c = _state.value.counter
+        if (c.players.size <= 1) return
+        setCounter(c.copy(players = c.players.filter { it.id != playerId }, history = c.history.filter { it.playerId != playerId }))
+    }
+
     suspend fun clearCounter() = setCounter(CounterState())
 
     private suspend fun setCounter(c: CounterState) {
@@ -194,18 +218,26 @@ class ToolsController(
 
     // --- Primer jugador ---
 
-    fun setFirstPlayers(names: List<String>) = _state.update {
-        it.copy(first = FirstPlayerState(names.mapIndexed { i, n ->
-            SlotPlayer("p$i", n.trim().ifEmpty { defaultName(i) }, DefaultPlayerColors[i % DefaultPlayerColors.size])
-        }))
+    /** Actualiza la lista de jugadores; quien se quita también sale del orden del sorteo. */
+    fun setFirstPlayers(drafts: List<SlotDraft>) = _state.update { s ->
+        val byId = drafts.map { it.player }.associateBy { it.id }
+        s.copy(first = s.first.copy(drafts = drafts, drawn = s.first.drawn.mapNotNull { byId[it.id] }))
     }
 
+    /** Cambia entre "primer jugador" y "sorteo sin repetir"; el avance del sorteo se conserva. */
+    fun setDrawMode(draw: Boolean) = _state.update { s ->
+        if (s.first.draw == draw) s else s.copy(first = s.first.copy(draw = draw, players = emptyList(), winnerId = null))
+    }
+
+    fun restartDraw() = _state.update { it.copy(first = it.first.copy(players = emptyList(), winnerId = null, drawn = emptyList())) }
+
     suspend fun spin() {
-        val players = _state.value.first.players
+        val f = _state.value.first
+        val players = if (f.draw) f.remaining else f.drafts.map { it.player }
         if (players.isEmpty()) return
-        val winner = players.random(random).id
-        _state.update { it.copy(first = it.first.copy(winnerId = winner)) }
-        _moments.emit(Moment.Slot(winner))
+        val winner = players.random(random)
+        _state.update { it.copy(first = f.copy(players = players, winnerId = winner.id, drawn = if (f.draw) f.drawn + winner else f.drawn)) }
+        _moments.emit(Moment.Slot(winner.id))
     }
 
     // --- Dados ---

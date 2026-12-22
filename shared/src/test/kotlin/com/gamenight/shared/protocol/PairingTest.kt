@@ -13,6 +13,7 @@ class PairingTest {
 
     @Test fun parsePairUri_rejectsOtherSchemesAndMissingParts() {
         assertNull(parsePairUri("https://pair?host=x&port=1&token=t"))
+        assertNull(parsePairUri("gamenight://pair?host=%&port=1&token=t"))
         assertNull(parsePairUri("gamenight://pair?host=x&token=t"))
         assertNull(parsePairUri("gamenight://pair?host=x&port=abc&token=t"))
     }

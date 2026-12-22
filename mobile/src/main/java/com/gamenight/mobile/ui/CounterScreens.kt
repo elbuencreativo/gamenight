@@ -70,6 +70,8 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private class DraftPlayer(name: String, color: Long, score: String) {
+    /** Identidad estable en la lista aunque se quiten otros jugadores. */
+    val key = java.util.UUID.randomUUID().toString()
     var name by mutableStateOf(name)
     var color by mutableStateOf(color)
     var score by mutableStateOf(score)
@@ -101,7 +103,7 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
     var initial by remember { mutableStateOf("") }
     val saved by app.names.names.collectAsStateWithLifecycle()
     fun resize(n: Int) {
-        while (drafts.size < n) drafts += DraftPlayer("", DefaultPlayerColors[drafts.size % DefaultPlayerColors.size], initial.ifEmpty { "0" })
+        while (drafts.size < n) drafts += DraftPlayer("", DefaultPlayerColors.firstOrNull { c -> drafts.none { it.color == c } } ?: DefaultPlayerColors[drafts.size % DefaultPlayerColors.size], initial.ifEmpty { "0" })
         while (drafts.size > n) drafts.removeAt(drafts.lastIndex)
     }
     Page("Contador de puntos", nav, bottomBar = {
@@ -132,14 +134,15 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
                     }
                 }
             }
-            itemsIndexed(drafts) { i, d ->
-                GlassCard(Modifier.fillMaxWidth(), tint = Color(d.color).copy(alpha = 0.10f)) {
+            itemsIndexed(drafts, key = { _, d -> d.key }) { i, d ->
+                GlassCard(Modifier.fillMaxWidth().animateItem(), tint = Color(d.color).copy(alpha = 0.10f)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             NameField(d.name, { d.name = it }, defaultName(i), saved, drafts.filter { it !== d }.map { it.name }, Modifier.weight(1f),
-                                label = "Nombre del jugador")
-                            OutlinedTextField(d.score, { d.score = it.filter { c -> c.isDigit() || c == '-' }.take(6) }, Modifier.width(96.dp),
+                                label = "Nombre")
+                            OutlinedTextField(d.score, { d.score = it.filter { c -> c.isDigit() || c == '-' }.take(6) }, Modifier.width(88.dp),
                                 label = { Text("Puntos") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            if (drafts.size > 1) Box(Modifier.padding(top = 16.dp)) { RemoveButton(d.name.ifBlank { defaultName(i) }) { drafts.remove(d) } }
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(DefaultPlayerColors) { c ->
@@ -173,6 +176,7 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
     var confirmFinish by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmNew by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf<CounterPlayer?>(null) }
     val places = placements(c.players.associate { it.id to it.score }, WinRule.HIGHEST).associate { it.playerId to it.place }
     fun add(id: String, d: Int) {
         if (settings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -210,6 +214,7 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
                                 .padding(horizontal = 14.dp, vertical = 4.dp)) {
                                 Text("${p.score}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                             }
+                            if (c.players.size > 1) RemoveButton(p.name) { confirmRemove = p }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Steps.forEach { s -> StepButton(s, Modifier.weight(1f)) { add(p.id, s) } } }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Steps.forEach { s -> StepButton(-s, Modifier.weight(1f)) { add(p.id, -s) } } }
@@ -233,6 +238,10 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
     }
     if (confirmReset) ConfirmDialog("¿Reiniciar puntos?", "Todos vuelven a su puntaje inicial.", "Reiniciar",
         { confirmReset = false }) { confirmReset = false; scope.launch { app.tools.resetScores() } }
+    confirmRemove?.let { p ->
+        ConfirmDialog("¿Quitar a ${p.name}?", "Sale de la partida con sus puntos. Los demás siguen igual.", "Quitar",
+            { confirmRemove = null }) { confirmRemove = null; scope.launch { app.tools.removePlayer(p.id) } }
+    }
     if (confirmNew) ConfirmDialog("¿Nueva partida?", "Se borran los jugadores y los puntos.", "Nueva partida",
         { confirmNew = false }) { confirmNew = false; scope.launch { app.tools.clearCounter(); nav.reset(Route.CounterSetup) } }
 }

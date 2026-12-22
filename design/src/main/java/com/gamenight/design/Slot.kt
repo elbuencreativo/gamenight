@@ -1,5 +1,6 @@
 package com.gamenight.design
 
+import androidx.compose.runtime.rememberUpdatedState
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -90,20 +91,23 @@ fun SlotMachine(
     var stoppedOn by remember { mutableStateOf(shownWinnerId) }
     val winScale = remember { Animatable(1f) }
 
+    // En el sorteo la lista cambia en cada giro y en la TV puede llegar un instante después del aviso de giro: la parada
+    // se calcula siempre con la lista vigente para no detenerse en otro nombre.
+    val currentIds by rememberUpdatedState(ids)
     LaunchedEffect(spin) {
         val (winner, _) = spin ?: return@LaunchedEffect
         stoppedOn = null; winScale.snapTo(1f)
-        val stop = slotStopRow(ids, winner, SLOT_LOOPS).toFloat()
+        fun stop() = slotStopRow(currentIds, winner, SLOT_LOOPS).toFloat()
         val start = pos % ids.size.coerceAtLeast(1)
         val anim = Animatable(0f)
         var lastRow = start.roundToInt(); var lastPos = start; var lastT = System.nanoTime()
         anim.animateTo(1f, tween(SLOT_SPIN_MS, easing = { it })) {
-            pos = start + (stop - start) * slotEase(value)
+            pos = start + (stop() - start) * slotEase(value)
             val now = System.nanoTime()
             speed = abs(pos - lastPos) / ((now - lastT).coerceAtLeast(1) / 1e9f); lastPos = pos; lastT = now
             val r = pos.roundToInt(); if (r != lastRow) { lastRow = r; if (value < 1f) onTick() }
         }
-        speed = 0f; pos = stop
+        speed = 0f; pos = stop()
         stoppedOn = winner
         winScale.animateTo(1.12f, tween(700, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)))
         delay(SLOT_TOTAL_MS - SLOT_SPIN_MS - 0L)
