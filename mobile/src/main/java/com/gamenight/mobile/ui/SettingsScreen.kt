@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import kotlinx.coroutines.launch
@@ -32,27 +32,27 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("TV", style = MaterialTheme.typography.titleMedium)
             Text(settings.tvName?.let { "Emparejada con $it" } ?: "Sin TV emparejada", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
+            QuietButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
             SettingSwitch("Tarjeta de Spotify en la TV", "Muestra lo que suena en el Spotify de la TV, sea la cuenta que sea. No usa tu cuenta ni internet.",
                 settings.showSpotify) { scope.launch { s.setShowSpotify(it) } }
             NowPlayingAccessLine(app.tvLink.tvStatus.collectAsStateWithLifecycle().value?.nowPlayingAccess) { app.tvLink.openNowPlayingAccess() }
             SettingSwitch("Sonidos en la TV", "Tragaperras, dados y podio: clips cortos que bajan la música un instante.", settings.soundsOn) { scope.launch { s.setSounds(it) } }
             SettingSwitch("Sonidos del reloj", "Tic-tac que se acelera y buzzer al llegar a cero.", settings.timerSounds) { scope.launch { s.setTimerSounds(it) } }
-            Text("Este dispositivo", style = MaterialTheme.typography.titleMedium)
+            Text("Este dispositivo", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
             SettingSwitch("Vibración", "Confirma los puntos y la ruleta.", settings.haptics) { scope.launch { s.setHaptics(it) } }
         }
     }
     val rules = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Buscador de reglas", style = MaterialTheme.typography.titleMedium)
-            Text("Gemini (busca en Google y muestra fuentes)", fontSize = 13.sp)
+            Text("Buscador de reglas", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
+            Text("Gemini (busca en Google y muestra fuentes)", fontSize = 14.sp)
             ApiKeyField(settings.geminiKey, "Sin clave. Créala gratis en aistudio.google.com (Get API key).") { k -> scope.launch { s.setGeminiKey(k) } }
-            Text("Groq (respaldo cuando Gemini se queda sin cuota)", fontSize = 13.sp)
+            Text("Groq (respaldo cuando Gemini se queda sin cuota)", fontSize = 14.sp)
             ApiKeyField(settings.groqKey, "Sin clave. Créala gratis en console.groq.com (API Keys).") { k -> scope.launch { s.setGroqKey(k) } }
-            Text("Tavily (búsqueda web para Groq; 1.000 gratis al mes)", fontSize = 13.sp)
+            Text("Tavily (búsqueda web para Groq; 1.000 gratis al mes)", fontSize = 14.sp)
             ApiKeyField(settings.tavilyKey, "Sin clave. Créala gratis en tavily.com (sin tarjeta).") { k -> scope.launch { s.setTavilyKey(k) } }
             val saved by app.names.names.collectAsStateWithLifecycle()
-            Text("Nombres guardados", style = MaterialTheme.typography.titleMedium)
+            Text("Nombres guardados", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
             Text(if (saved.isEmpty()) "Todavía no hay nombres guardados." else saved.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (saved.isNotEmpty()) TextButton(onClick = { scope.launch { app.names.clear() } }) { Text("Borrar nombres guardados") }
         }
@@ -84,7 +84,7 @@ private fun NowPlayingAccessLine(granted: Boolean?, openOnTv: () -> Unit) {
 
 @Composable
 fun SettingSwitch(title: String, detail: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

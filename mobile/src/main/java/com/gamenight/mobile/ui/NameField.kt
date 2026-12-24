@@ -64,10 +64,10 @@ fun NameField(
         OutlinedTextField(value, { onChange(capitalizeFirst(it.take(maxLength))) }, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             label = { Text(label) }, placeholder = { Text(placeholder) }, singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-        if (suggestions.isNotEmpty()) LazyRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (suggestions.isNotEmpty()) LazyRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(suggestions) { name ->
                 AssistChip(onClick = { onChange(name) }, label = { Text(name) },
-                    colors = AssistChipDefaults.assistChipColors(labelColor = Neon.ChampagneLight))
+                    colors = AssistChipDefaults.assistChipColors(labelColor = Neon.Text))
             }
         }
     }

@@ -28,13 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.design.Neon
-import com.gamenight.design.SubtleGlass
+import com.gamenight.design.GlassCard
 import com.gamenight.design.ToolGlyph
 import com.gamenight.design.ToolIcon
 import com.gamenight.mobile.GameNightApp
@@ -67,26 +67,26 @@ fun HomeScreen(app: GameNightApp, state: ToolsState, nav: Nav) {
             },
             HomeTile(ToolGlyph.RULES, "Reglas", "Pregúntale a Gemini una regla") { nav.go(Route.Rules) },
         )
-        Column(Modifier.padding(pad).padding(horizontal = if (big) 32.dp else 18.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(pad).padding(horizontal = if (big) 32.dp else 16.dp).verticalScroll(rememberScrollState())) {
             TvPill(link) { nav.go(Route.Pair) }
-            Spacer(Modifier.height(22.dp))
-            Text("¿Qué jugamos hoy?", fontSize = if (big) 34.sp else 22.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
-            Text("Elige una herramienta; la TV la muestra en grande.", fontSize = if (big) 16.sp else 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(24.dp))
+            Text("¿Qué jugamos hoy?", fontSize = if (big) 32.sp else 22.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+            Text("Elige una herramienta; la TV la muestra en grande", fontSize = if (big) 16.sp else 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(if (big) 28.dp else 20.dp))
-            val gap = if (big) 16.dp else 10.dp
+            val gap = if (big) 16.dp else 12.dp
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 tiles.chunked(perRow).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { ToolTile(it, big, tileHeight < 180.dp, Modifier.weight(1f).height(tileHeight)) } }
                 }
             }
             homeUpdateBar(update)?.let { bar ->
-                Spacer(Modifier.height(14.dp))
-                SubtleGlass(Modifier.fillMaxWidth().clickable(enabled = bar.tappable) { if (update is UpdateUiState.Failed || update is UpdateUiState.Installing) app.updates.check() else app.updates.install() }, gold = true, corner = 14.dp) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.height(16.dp))
+                GlassCard(Modifier.fillMaxWidth().clickable(enabled = bar.tappable) { if (update is UpdateUiState.Failed || update is UpdateUiState.Installing) app.updates.check() else app.updates.install() }, accent = true, corner = 12.dp) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${bar.label} ", fontSize = 12.sp, color = Neon.Text)
-                        Text(bar.version, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
+                        Text(bar.version, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
                         Spacer(Modifier.weight(1f))
-                        Text(if (bar.tappable) "${bar.action} →" else bar.action, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)
+                        Text(bar.action, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Neon.Magenta)
                     }
                 }
             }
@@ -99,18 +99,18 @@ fun HomeScreen(app: GameNightApp, state: ToolsState, nav: Nav) {
 private fun TvPill(link: LinkStatus, onClick: () -> Unit) {
     val (dot, label) = when (link) {
         LinkStatus.CONNECTED -> Neon.Gain to "TV conectada"
-        LinkStatus.CONNECTING -> Neon.Champagne to "Buscando la TV…"
-        LinkStatus.AWAITING_TV_CONFIRMATION -> Neon.Champagne to "Acepta en la TV"
+        LinkStatus.CONNECTING -> Neon.Text to "Buscando la TV…"
+        LinkStatus.AWAITING_TV_CONFIRMATION -> Neon.Text to "Acepta en la TV"
         LinkStatus.REJECTED -> Neon.Loss to "La TV rechazó la conexión"
         LinkStatus.UNPAIRED -> Neon.Muted to "Sin TV · tocar para emparejar"
     }
     Row(
-        Modifier.background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(999.dp)).border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.background(Neon.Bg1, RoundedCornerShape(999.dp)).border(1.dp, Neon.GlassLine, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).background(dot, CircleShape))
-        Spacer(Modifier.width(7.dp))
+        Box(Modifier.size(8.dp).background(dot, CircleShape))
+        Spacer(Modifier.width(8.dp))
         Text(label, fontSize = 12.sp, color = Neon.Text)
     }
 }
@@ -119,16 +119,15 @@ private class HomeTile(val glyph: ToolGlyph, val title: String, val detail: Stri
 
 @Composable
 private fun ToolTile(t: HomeTile, big: Boolean, short: Boolean, modifier: Modifier) {
-    SubtleGlass(modifier.clickable(onClick = t.onClick)) {
-        Box(Modifier.fillMaxSize().padding(when { !big -> 14.dp; short -> 16.dp; else -> 20.dp })) {
+    GlassCard(modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick)) {
+        Box(Modifier.fillMaxSize().padding(when { !big -> 16.dp; short -> 16.dp; else -> 20.dp })) {
             Column(Modifier.fillMaxHeight()) {
-                ToolIcon(t.glyph, when { !big -> 30.dp; short -> 36.dp; else -> 46.dp })
+                ToolIcon(t.glyph, when { !big -> 30.dp; short -> 36.dp; else -> 48.dp })
                 Spacer(if (big) Modifier.weight(1f) else Modifier.height(16.dp))
-                Text(t.title, fontSize = if (big) 21.sp else 14.sp, fontWeight = FontWeight.SemiBold, color = Neon.Text)
-                Text(t.detail, fontSize = if (big) 15.sp else 11.sp, color = Neon.Muted, lineHeight = if (big) 20.sp else 15.sp, modifier = Modifier.padding(top = 3.dp))
+                Text(t.title, fontSize = if (big) 20.sp else 14.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+                Text(t.detail, fontSize = if (big) 16.sp else 12.sp, color = Neon.Muted, lineHeight = if (big) 20.sp else 16.sp, modifier = Modifier.padding(top = 4.dp))
             }
-            if (t.badge != null) Text(t.badge, fontSize = if (big) 13.sp else 10.sp, color = Neon.ChampagneLight, modifier = Modifier.align(Alignment.TopEnd)
-                .border(1.dp, Neon.Champagne.copy(alpha = 0.45f), RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
+            if (t.badge != null) Text(t.badge, fontSize = if (big) 14.sp else 12.sp, color = Neon.Magenta, modifier = Modifier.align(Alignment.TopEnd))
         }
     }
 }

@@ -1,10 +1,7 @@
 package com.gamenight.design
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +31,10 @@ private fun DrawScope.path(k: Float, vararg p: Float) = Path().apply {
     close()
 }
 
+/** Colores propios del logo; fuera de él no se usan. */
+private val MarkGold = Color(0xFFE8C987)
+private val MarkCyan = Color(0xFF3EE0FF)
+
 /** Ícono de GameNight (d20 con facetas champán y punto cian), el mismo del ícono de la app. */
 @Composable
 fun GameNightMark(size: Dp, modifier: Modifier = Modifier, withBackground: Boolean = true) {
@@ -41,7 +42,7 @@ fun GameNightMark(size: Dp, modifier: Modifier = Modifier, withBackground: Boole
         if (withBackground) drawRect(Brush.radialGradient(listOf(Color(0xFF1F1250), Color(0xFF0B0820), Color(0xFF05040F)),
             center = Offset(this.size.width * 0.3f, this.size.height * 0.25f), radius = this.size.maxDimension * 0.95f))
         val k = this.size.width / 108f
-        val gold = Neon.Champagne
+        val gold = MarkGold
         val hex = path(k, 54f, 24f, 80f, 39f, 80f, 69f, 54f, 84f, 28f, 69f, 28f, 39f)
         drawPath(hex, gold.copy(alpha = 0.06f)); drawPath(hex, gold, style = Stroke(2.6f * k, join = StrokeJoin.Round))
         val tri = path(k, 54f, 38f, 68f, 62f, 40f, 62f)
@@ -50,7 +51,7 @@ fun GameNightMark(size: Dp, modifier: Modifier = Modifier, withBackground: Boole
             80f to 39f to (68f to 62f), 54f to 84f to (40f to 62f), 54f to 84f to (68f to 62f)).forEach { (a, b) ->
             drawLine(gold.copy(alpha = 0.45f), Offset(a.first * k, a.second * k), Offset(b.first * k, b.second * k), strokeWidth = 1.1f * k)
         }
-        drawCircle(Neon.Cyan, radius = 3.4f * k, center = Offset(54f * k, 53.5f * k))
+        drawCircle(MarkCyan, radius = 3.4f * k, center = Offset(54f * k, 53.5f * k))
     }
 }
 
@@ -59,15 +60,15 @@ fun GameNightMark(size: Dp, modifier: Modifier = Modifier, withBackground: Boole
 fun BrandRow(textSize: TextUnit, modifier: Modifier = Modifier, color: Color = Neon.Text) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((textSize.value * 0.5f).dp)) {
         GameNightMark((textSize.value * 1.7f).dp)
-        BasicText("GameNight", style = TextStyle(color = color, fontSize = textSize, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily))
+        BasicText("GameNight", style = TextStyle(color = color, fontSize = textSize, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily))
     }
 }
 
 enum class ToolGlyph { COUNTER, SLOT, DICE, TIMER, LIFE, RULES }
 
-/** Íconos de línea fina y dorada para las herramientas (sin emojis). */
+/** Íconos de línea fina para las herramientas (sin emojis). */
 @Composable
-fun ToolIcon(glyph: ToolGlyph, size: Dp, modifier: Modifier = Modifier, color: Color = Neon.Champagne) {
+fun ToolIcon(glyph: ToolGlyph, size: Dp, modifier: Modifier = Modifier, color: Color = Neon.Muted) {
     Canvas(modifier.size(size)) {
         val k = this.size.width / 32f
         val st = Stroke(1.6f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -111,13 +112,4 @@ fun ToolIcon(glyph: ToolGlyph, size: Dp, modifier: Modifier = Modifier, color: C
             }
         }
     }
-}
-
-/** Tarjeta de vidrio sutil (homes premium): fondo blanco al 3,5 % y borde fino; [gold] para la destacada. */
-@Composable
-fun SubtleGlass(modifier: Modifier = Modifier, gold: Boolean = false, corner: Dp = 18.dp, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(corner)
-    val fill = if (gold) Brush.horizontalGradient(listOf(Neon.Champagne.copy(alpha = 0.10f), Color.White.copy(alpha = 0.02f)))
-        else Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.035f), Color.White.copy(alpha = 0.035f)))
-    Box(modifier.background(fill, shape).border(1.dp, if (gold) Neon.Champagne.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.10f), shape)) { content() }
 }

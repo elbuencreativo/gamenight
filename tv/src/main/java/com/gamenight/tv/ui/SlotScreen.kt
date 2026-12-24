@@ -20,15 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.gamenight.design.ShimmerText
+import com.gamenight.design.Neon
+import androidx.compose.ui.text.font.FontWeight
 import com.gamenight.design.SlotEntry
 import com.gamenight.design.SlotMachine
-import com.gamenight.design.SoftSpotlight
 import com.gamenight.shared.protocol.TvScreen
 
-/** Tragaperras en la TV (prototipo aprobado): foco suave y nombre dorado con un brillo, sin rayos ni confeti. */
+/** Tragaperras en la TV: carrete y, al detenerse, el nombre en el acento. */
 @Composable
 fun SlotScreen(s: TvScreen.FirstPlayer, spin: Pair<String, Long>?, onTick: () -> Unit) {
     var revealed by remember { mutableStateOf(if (spin == null) s.winnerId else null) }
@@ -37,24 +36,23 @@ fun SlotScreen(s: TvScreen.FirstPlayer, spin: Pair<String, Long>?, onTick: () ->
     LaunchedEffect(revealed) { if (revealed != null) rise.animateTo(1f, tween(900, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) }
     val winner = s.players.firstOrNull { it.id == revealed }
     Box(Modifier.fillMaxSize()) {
-        SoftSpotlight(Modifier.fillMaxSize(), winner != null)
         // Orden de salida; quien está por salir no aparece hasta que el carrete se detiene.
         val out = s.drawn.filter { it.id != s.winnerId || revealed == s.winnerId }
-        if (out.isNotEmpty()) Column(Modifier.align(Alignment.CenterStart).padding(start = 40.dp).width(160.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TvText("ORDEN", 14.sp, Palette.TextMuted)
+        if (out.isNotEmpty()) Column(Modifier.align(Alignment.CenterStart).padding(start = 40.dp).width(160.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TvText("Orden", 14.sp, Palette.TextMuted)
             out.forEachIndexed { i, p -> TvText("${i + 1}. ${p.name}", 18.sp) }
         }
-        TvText(if (s.draw) "SORTEO" else "PRIMER JUGADOR", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 64.dp))
+        TvText(if (s.draw) "Sorteo" else "Primer jugador", 18.sp, Palette.TextMuted, modifier = Modifier.padding(start = 40.dp, top = 64.dp))
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             SlotMachine(
                 s.players.map { SlotEntry(it.id, it.name, it.color) }, spin, if (spin == null) s.winnerId else null,
                 rowHeight = 84.dp, width = 540.dp, textSize = 36.sp, onTick = onTick, onStop = { revealed = it },
             )
-            Column(Modifier.height(110.dp).padding(top = 18.dp).graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 14f * density },
+            Column(Modifier.height(112.dp).padding(top = 16.dp).graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 14f * density },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 if (winner != null) {
-                    TvText(if (s.draw) "${s.drawn.size}.º EN SALIR" else "EMPIEZA", 18.sp, Palette.TextMuted)
-                    ShimmerText(winner.name, 52.sp, key = spin)
+                    TvText(if (s.draw) "${s.drawn.size}.º en salir" else "Empieza", 18.sp, Palette.TextMuted)
+                    TvText(winner.name, 52.sp, Neon.Magenta, FontWeight.Medium)
                 }
             }
         }

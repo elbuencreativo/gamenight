@@ -26,11 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,7 +40,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
@@ -94,7 +95,7 @@ fun LifeSetupScreen(app: GameNightApp, nav: Nav) {
                         FilterChip(start == l, { start = l }, label = { Text(when (l) { 20 -> "20 · Duelo"; 30 -> "30 · Brawl"; else -> "40 · Commander" }) })
                     }
                 }
-                Text("Pierde quien llega a 0 o recibe 21 de daño de un mismo comandante.", fontSize = 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
+                Text("Pierde quien llega a 0 o recibe 21 de daño de un mismo comandante.", fontSize = 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 8.dp))
             }
             items(count) { i ->
                 NameField(names[i], { names[i] = it }, defaultName(i), saved, names.take(count).filterIndexed { k, _ -> k != i }, Modifier.fillMaxWidth(), maxLength = 16)
@@ -156,9 +157,9 @@ fun LifeScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, nav:
             }
         }
         // Hexágono del centro: menú
-        Box(Modifier.align(Alignment.Center).size(hex).background(Neon.Bg0, HexShape).border(1.5.dp, Neon.Champagne, HexShape)
+        Box(Modifier.align(Alignment.Center).size(hex).clip(HexShape).background(Neon.Bg2).border(1.dp, Color.White.copy(alpha = 0.28f), HexShape)
             .clickable { menu = true }, contentAlignment = Alignment.Center) {
-            Text("≡", fontSize = if (win.tablet) 38.sp else 26.sp, color = Neon.Champagne)
+            Icon(Icons.Filled.Menu, "Menú", Modifier.size(if (win.tablet) 32.dp else 24.dp), tint = Neon.Text)
         }
     }
     if (menu) AlertDialog(
@@ -192,15 +193,15 @@ private val HexShape = GenericShape { size, _ ->
 private fun LifePanel(game: LifeGame, index: Int, from: Int?, modifier: Modifier, onChange: (Int) -> Unit, onCommander: (Int) -> Unit, onDone: () -> Unit) {
     val p = game.players[index]
     val c = Color(p.color)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     val why = game.eliminationReason(index)
     // Cambio reciente (+3) que se borra a los 1,6 s
     var recent by remember { mutableIntStateOf(0) }
     var lastLife by remember { mutableIntStateOf(p.life) }
     LaunchedEffect(p.life) { if (p.life != lastLife) { recent += p.life - lastLife; lastLife = p.life; delay(1_600); recent = 0 } }
     BoxWithConstraints(
-        modifier.background(Brush.radialGradient(listOf(lerp(Neon.Bg1, c, 0.34f), Color(0xFF0B0820))), shape)
-            .border(if (from != null) 2.dp else 1.5.dp, if (from != null) Neon.Champagne else c.copy(alpha = 0.7f), shape),
+        modifier.background(lerp(Neon.Bg0, c, 0.24f), shape)
+            .then(if (from != null) Modifier.border(2.dp, Neon.Text, shape) else Modifier),
     ) {
         val density = LocalDensity.current
         val k = if (windowShape().tablet) 1.6f else 1f // textos y chips más grandes en tableta
@@ -212,7 +213,7 @@ private fun LifePanel(game: LifeGame, index: Int, from: Int?, modifier: Modifier
                 Box(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClick = { onChange(sign) }, onLongClick = { onChange(10 * sign) }),
                     contentAlignment = if (sign < 0) Alignment.CenterStart else Alignment.CenterEnd) {
                     Text(if (sign < 0) "−" else "+", fontSize = (28 * k).sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.38f),
-                        modifier = Modifier.padding(horizontal = 18.dp))
+                        modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
         }
@@ -220,39 +221,39 @@ private fun LifePanel(game: LifeGame, index: Int, from: Int?, modifier: Modifier
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
             if (from != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("DAÑO DE COMANDANTE DE ${game.players[from].name.uppercase()}", fontSize = small, letterSpacing = 1.5.sp, color = Neon.ChampagneLight, maxLines = 1)
+                    Text("Daño de comandante de ${game.players[from].name}", fontSize = small, color = Neon.Text, maxLines = 1)
                     Text("también resta vida · vida ${p.life}", fontSize = small, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
                 }
             } else Text(p.name, fontSize = (small.value * 1.5f).sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
             Box(contentAlignment = Alignment.Center) {
-                Text(if (from != null) "${p.commander[from]}" else "${p.life}", fontSize = lifeSize, fontWeight = FontWeight.ExtraBold,
-                    color = if (from != null) Neon.ChampagneLight else Color.White, lineHeight = lifeSize)
-                if (recent != 0) Text(if (recent > 0) "+$recent" else "$recent", fontSize = (small.value * 1.8f).sp, fontWeight = FontWeight.ExtraBold,
+                Text(if (from != null) "${p.commander[from]}" else "${p.life}", fontSize = lifeSize, fontWeight = FontWeight.SemiBold,
+                    color = Color.White, lineHeight = lifeSize)
+                if (recent != 0) Text(if (recent > 0) "+$recent" else "$recent", fontSize = (small.value * 1.8f).sp, fontWeight = FontWeight.SemiBold,
                     color = if (recent > 0) Neon.Gain else Neon.Loss, modifier = Modifier.align(Alignment.TopEnd).padding(start = 4.dp))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("DAÑO DE COMANDANTE", fontSize = (small.value * 0.85f).sp, letterSpacing = 1.4.sp, color = Color.White.copy(alpha = 0.5f), maxLines = 1)
-                Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp * k * k)) {
+                Text("Daño de comandante", fontSize = small, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp * k * k)) {
                     game.players.forEachIndexed { rival, o ->
                         if (rival == index) return@forEachIndexed
                         val dmg = p.commander[rival]
-                        Row(Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                            .border(1.dp, if (dmg >= 15) Neon.Loss else Color(o.color).copy(alpha = 0.75f), RoundedCornerShape(999.dp))
-                            .clickable { onCommander(rival) }.padding(horizontal = 8.dp * k, vertical = 3.dp * k * k),
+                        Row(Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .border(1.dp, if (dmg >= 15) Neon.Loss else Color.Transparent, RoundedCornerShape(8.dp))
+                            .clickable { onCommander(rival) }.padding(horizontal = 8.dp * k, vertical = 4.dp * k * k),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(6.dp * k).background(Color(o.color), CircleShape))
-                            Text(" $dmg", fontSize = (small.value * 1.25f).sp, fontWeight = FontWeight.Bold, color = if (dmg >= 15) Color(0xFFFFD0D6) else Color.White)
+                            Box(Modifier.size(8.dp * k).background(Color(o.color), CircleShape))
+                            Text(" $dmg", fontSize = (small.value * 1.25f).sp, fontWeight = FontWeight.SemiBold, color = if (dmg >= 15) Color(0xFFFFD0D6) else Color.White)
                         }
                     }
                 }
             }
         }
-        if (from != null) Text("Listo", fontSize = (12 * k).sp, color = Neon.ChampagneLight, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
-            .border(1.dp, Neon.Champagne, RoundedCornerShape(999.dp)).clickable(onClick = onDone).padding(horizontal = 10.dp, vertical = 4.dp))
+        if (from != null) Text("Listo", fontSize = (12 * k).sp, color = Neon.Text, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+            .clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.35f)).clickable(onClick = onDone).padding(horizontal = 12.dp, vertical = 4.dp))
         if (why != null) Box(Modifier.fillMaxSize().background(Color(0xB8040410), shape), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("ELIMINADO", fontSize = (18 * k).sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold, color = Neon.Loss)
+                Text("Eliminado", fontSize = (20 * k).sp, fontWeight = FontWeight.Medium, color = Neon.Loss)
                 Text(why, fontSize = (11 * k).sp, color = Neon.Muted)
             }
         }

@@ -25,14 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -56,9 +55,9 @@ private fun pts(vararg v: Float) = v.toList().chunked(2) { it[0] to it[1] }
 private val Shapes = mapOf(
     4 to DieShape(pts(50f, 8f, 94f, 88f, 6f, 88f), emptyList(), null, 0.62f),
     6 to DieShape(null, emptyList(), null, 0.50f), // cuadrado redondeado
-    8 to DieShape(pts(50f, 4f, 94f, 50f, 50f, 96f, 6f, 50f), listOf(floatArrayOf(6f, 50f, 94f, 50f)), null, 0.50f),
+    8 to DieShape(pts(50f, 4f, 94f, 64f, 50f, 96f, 6f, 64f), emptyList(), pts(50f, 4f, 94f, 64f, 6f, 64f), 0.45f),
     10 to DieShape(pts(50f, 4f, 92f, 40f, 50f, 96f, 8f, 40f),
-        listOf(floatArrayOf(8f, 40f, 50f, 56f), floatArrayOf(92f, 40f, 50f, 56f), floatArrayOf(50f, 56f, 50f, 96f)), null, 0.42f),
+        listOf(floatArrayOf(8f, 40f, 50f, 56f), floatArrayOf(92f, 40f, 50f, 56f), floatArrayOf(50f, 56f, 50f, 96f)), pts(50f, 4f, 92f, 40f, 50f, 56f, 8f, 40f), 0.34f),
     12 to DieShape(pts(50f, 5f, 94f, 37f, 77f, 90f, 23f, 90f, 6f, 37f),
         listOf(floatArrayOf(50f, 5f, 50f, 24f), floatArrayOf(94f, 37f, 74f, 44f), floatArrayOf(77f, 90f, 63f, 70f),
             floatArrayOf(23f, 90f, 37f, 70f), floatArrayOf(6f, 37f, 26f, 44f)),
@@ -74,26 +73,24 @@ private fun DrawScope.poly(points: List<Pair<Float, Float>>): Path {
     return Path().apply { points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * k, y * k) else lineTo(x * k, y * k) }; close() }
 }
 
-/** Dibuja la silueta del dado (relleno degradado del color del dado al azul noche, contorno y facetas sutiles). */
+/** Dibuja el dado como una pieza pintada: caras laterales más oscuras y la cara del número más clara, sin halo. */
 @Composable
 fun DieSilhouette(sides: Int, modifier: Modifier) {
     val c = dieColor(sides)
     val shape = Shapes[sides] ?: Shapes.getValue(20)
+    val face = lerp(c, Color.Black, 0.36f)
+    val side = lerp(c, Color.Black, 0.54f)
+    val edge = lerp(c, Color.Black, 0.18f)
     Canvas(modifier) {
         val k = size.width / 100f
-        val fill = Brush.linearGradient(0f to c.copy(alpha = 0.30f), 0.55f to Color(0xFF1A1240), 1f to Color(0xFF0D0A24),
-            start = Offset.Zero, end = Offset(size.width, size.height))
-        val stroke = Stroke(width = 2.4f * k, join = StrokeJoin.Round)
+        val line = Stroke(1.4f * k, join = StrokeJoin.Round)
         val outline = shape.outline
         if (outline == null) {
-            drawRoundRect(fill, Offset(14f * k, 14f * k), Size(72f * k, 72f * k), CornerRadius(14f * k), style = Fill)
-            drawRoundRect(c, Offset(14f * k, 14f * k), Size(72f * k, 72f * k), CornerRadius(14f * k), style = stroke)
-        } else {
-            val p = poly(outline)
-            drawPath(p, fill); drawPath(p, c, style = stroke)
-        }
-        shape.inner?.let { val p = poly(it); drawPath(p, c.copy(alpha = 0.08f)); drawPath(p, c.copy(alpha = 0.35f), style = Stroke(1.2f * k, join = StrokeJoin.Round)) }
-        shape.facets.forEach { f -> drawLine(c.copy(alpha = 0.35f), Offset(f[0] * k, f[1] * k), Offset(f[2] * k, f[3] * k), strokeWidth = 1.2f * k) }
+            drawRoundRect(side, Offset(12f * k, 12f * k), Size(76f * k, 76f * k), CornerRadius(14f * k))
+            drawRoundRect(face, Offset(18f * k, 18f * k), Size(64f * k, 64f * k), CornerRadius(10f * k))
+        } else drawPath(poly(outline), if (shape.inner == null) face else side)
+        shape.facets.forEach { f -> drawLine(edge, Offset(f[0] * k, f[1] * k), Offset(f[2] * k, f[3] * k), strokeWidth = 1.4f * k) }
+        shape.inner?.let { val p = poly(it); drawPath(p, face); drawPath(p, edge, style = line) }
     }
 }
 
@@ -103,16 +100,15 @@ fun DieSilhouette(sides: Int, modifier: Modifier) {
  */
 @Composable
 fun DieFace(sides: Int, label: String, size: Dp, modifier: Modifier = Modifier, showKind: Boolean = true) {
-    val c = dieColor(sides)
     val numY = (Shapes[sides] ?: Shapes.getValue(20)).numY
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(size)) {
             DieSilhouette(sides, Modifier.fillMaxSize())
             BasicText(label, Modifier.align(Alignment.TopCenter).offset(y = size * numY - (size.value * 0.19f).dp),
-                style = TextStyle(color = Color.White, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.ExtraBold, fontFamily = OutfitFamily))
+                style = TextStyle(color = Color.White, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily))
         }
-        if (showKind) BasicText("d$sides", Modifier.padding(top = 8.dp), style = TextStyle(color = c.copy(alpha = 0.85f),
-            fontSize = (size.value * 0.12f).coerceAtLeast(10f).sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily))
+        if (showKind) BasicText("d$sides", Modifier.padding(top = 8.dp), style = TextStyle(color = Neon.Muted,
+            fontSize = (size.value * 0.12f).coerceAtLeast(12f).sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily))
     }
 }
 

@@ -24,14 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gamenight.design.GradientText
 import com.gamenight.design.Neon
 import com.gamenight.shared.protocol.TvScreen
 import com.gamenight.shared.tools.TimerMode
@@ -78,27 +75,27 @@ fun TimerScreen(s: TvScreen.Timer, sounds: Boolean, onTick: (tock: Boolean) -> U
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            TvText("⏳ Reloj de turno${if (s.turn > 0) " · turno ${s.turn}" else ""}", 30.sp, Palette.TextMuted)
+            TvText("Reloj de turno${if (s.turn > 0) " · turno ${s.turn}" else ""}", 30.sp, Palette.TextMuted)
             when {
-                expired -> TvText("¡TIEMPO!", 140.sp, Neon.Loss, FontWeight.Black)
+                expired -> TvText("Tiempo", 140.sp, Neon.Loss, FontWeight.Medium)
                 s.mode == TimerMode.FIXED -> Box(Modifier.size(360.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
                     val danger = remaining <= 10_000 && running
                     Canvas(Modifier.size(340.dp)) {
-                        drawArc(Neon.GlassLine, 0f, 360f, false, style = Stroke(18f))
-                        drawArc(if (danger) Brush.sweepGradient(listOf(Neon.Loss, Neon.Magenta, Neon.Loss)) else Brush.sweepGradient(listOf(Neon.Cyan, Neon.Magenta, Neon.Cyan)),
+                        drawArc(Neon.Bg2, 0f, 360f, false, style = Stroke(18f))
+                        drawArc(if (danger) Neon.Loss else Neon.Magenta,
                             -90f, 360f * (1f - elapsedFrac), false, style = Stroke(18f, cap = StrokeCap.Round), size = Size(size.width, size.height), topLeft = Offset.Zero)
                     }
-                    if (danger) TvText(clockLabel(remaining), 110.sp, Neon.Loss, FontWeight.Black) else GradientText(clockLabel(remaining), 110.sp)
+                    TvText(clockLabel(remaining), 110.sp, if (danger) Neon.Loss else Neon.Text, FontWeight.Medium)
                 }
                 running -> {
                     // Pulso: la frecuencia sube con el tiempo transcurrido (sin mostrar cuánto queda)
                     val period = tickIntervalAt(remaining, s.totalMs).toFloat()
                     val pulse = 0.55f + 0.45f * sin(now / period * Math.PI.toFloat()).let { if (it < 0) -it else it }
-                    TvText("¿Cuánto queda? Nadie lo sabe…", 34.sp, Palette.Text)
+                    TvText("¿Cuánto queda? Nadie lo sabe…", 32.sp, Palette.Text)
                     Box(Modifier.fillMaxWidth(0.75f).height(54.dp).padding(top = 24.dp).alpha(pulse)
-                        .background(Brush.horizontalGradient(listOf(Neon.Magenta, Neon.Cyan, Neon.Magenta)), RoundedCornerShape(27.dp)))
+                        .background(Neon.Magenta, RoundedCornerShape(27.dp)))
                 }
-                else -> TvText(if (s.mode == TimerMode.RANDOM) "Turno aleatorio · listo" else "Listo · ${clockLabel(s.totalMs)}", 64.sp, Palette.Text, FontWeight.ExtraBold)
+                else -> TvText(if (s.mode == TimerMode.RANDOM) "Turno aleatorio · listo" else "Listo · ${clockLabel(s.totalMs)}", 64.sp, Palette.Text, FontWeight.Medium)
             }
         }
         if (flash.value > 0f) Box(Modifier.fillMaxSize().background(Neon.Loss.copy(alpha = flash.value)))

@@ -13,14 +13,11 @@ import androidx.compose.material3.TextButton
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,19 +34,17 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,13 +62,10 @@ import androidx.compose.ui.unit.sp
 import com.gamenight.design.DiceTray
 import com.gamenight.design.DieFace
 import com.gamenight.design.GlassCard
-import com.gamenight.design.GradientText
 import com.gamenight.design.Neon
 import com.gamenight.design.NeonPrimaryButton
 import com.gamenight.design.SlotEntry
 import com.gamenight.design.SlotMachine
-import com.gamenight.design.ShimmerText
-import com.gamenight.design.SoftSpotlight
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
 import com.gamenight.mobile.domain.ToolsState
@@ -150,25 +142,24 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
         val shown = if (spin != null) first.players else if (big) drafts.map { it.player } else emptyList()
         if (shown.isNotEmpty()) {
             Box(contentAlignment = Alignment.Center) {
-                SoftSpotlight(if (big && !roomy) Modifier.size(400.dp, 200.dp) else Modifier.size(if (big) 440.dp else 340.dp), winner != null)
                 // Ya detenido se pasa como nombre fijo: al girar la tableta no se repite la animación.
                 SlotMachine(shown.map { SlotEntry(it.id, it.name, it.color) }, spin.takeIf { revealed == null }, revealed,
-                    rowHeight = if (roomy) 84.dp else 62.dp, width = if (roomy) 440.dp else 320.dp, textSize = if (roomy) 34.sp else 26.sp,
+                    rowHeight = if (roomy) 84.dp else 64.dp, width = if (roomy) 440.dp else 320.dp, textSize = if (roomy) 32.sp else 26.sp,
                     onTick = { if (!tvConnected) app.sounds.tick() },
                     onStop = { revealed = it })
             }
         }
         if (spin != null) {
-            Column(Modifier.height(if (roomy) 110.dp else 86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
+            Column(Modifier.height(if (roomy) 112.dp else 88.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 if (winner != null) {
-                    Text(if (first.draw) "${drawn.size}.º EN SALIR" else "EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
-                    ShimmerText(winner.name, if (roomy) 48.sp else 36.sp, key = spin)
+                    Text(if (first.draw) "${drawn.size}.º en salir" else "Empieza", color = Neon.Muted, fontSize = 14.sp)
+                    Text(winner.name, fontSize = if (roomy) 48.sp else 36.sp, fontWeight = FontWeight.Medium, color = Neon.Magenta, maxLines = 1)
                 }
             }
-        } else Column(Modifier.padding(top = if (big) 12.dp else 0.dp).then(if (big) Modifier.height(if (roomy) 110.dp else 86.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (first.draw) "¿Quién sale?" else "🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
-            if (first.draw) Text("Quien sale queda eliminado, hasta que salgan todos.", fontSize = 13.sp, color = Neon.Muted, modifier = Modifier.padding(top = 4.dp))
+        } else Column(Modifier.padding(top = if (big) 12.dp else 0.dp).then(if (big) Modifier.height(if (roomy) 112.dp else 88.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (first.draw) "¿Quién sale?" else "¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
+            if (first.draw) Text("Quien sale queda eliminado, hasta que salgan todos", fontSize = 14.sp, color = Neon.Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
     val order = @Composable {
@@ -177,7 +168,7 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
         }
     }
     val players = @Composable { modifier: Modifier, header: @Composable () -> Unit, footer: @Composable () -> Unit ->
-        LazyVerticalGrid(GridCells.Adaptive(300.dp), modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+        LazyVerticalGrid(GridCells.Adaptive(300.dp), modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -222,9 +213,9 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
 @Composable
 private fun DrawOrder(names: List<String>, left: Int, enabled: Boolean, onRestart: () -> Unit) {
     GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (left > 0) "Orden · faltan $left" else "Orden final", Modifier.weight(1f), color = Neon.Muted, fontSize = 13.sp)
+                Text(if (left > 0) "Orden · faltan $left" else "Orden final", Modifier.weight(1f), color = Neon.Muted, fontSize = 14.sp)
                 if (left > 0) TextButton(onRestart, enabled = enabled) { Text("Reiniciar") }
             }
             names.forEachIndexed { i, n -> Text("${i + 1}. $n", color = Neon.Text, modifier = Modifier.padding(vertical = 2.dp)) }
@@ -247,7 +238,7 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
     val win = windowShape()
     val big = win.tablet
     val palette = @Composable {
-        val face = when { !big -> 58.dp; win.twoPane && win.height < 680 -> 64.dp; else -> 84.dp }
+        val face = when { !big -> 56.dp; win.twoPane && win.height < 680 -> 64.dp; else -> 84.dp }
         if (win.twoPane) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(16.dp), maxItemsInEachRow = 3) {
             DieKind.entries.forEach { k -> DieFace(k.sides, "${k.sides}", face, Modifier.clickable { app.tools.addDie(k) }) }
@@ -260,10 +251,10 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Modificador", color = Neon.Muted)
-                    Text(if (d.modifier >= 0) "+${d.modifier}" else "${d.modifier}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (d.modifier >= 0) "+${d.modifier}" else "${d.modifier}", fontSize = 24.sp, fontWeight = FontWeight.Medium)
                 }
                 RoundButton("−") { app.tools.changeModifier(-1) }
-                Spacer(Modifier.size(10.dp))
+                Spacer(Modifier.size(12.dp))
                 RoundButton("+") { app.tools.changeModifier(1) }
             }
         }
@@ -288,9 +279,9 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
         if (sides.isNotEmpty() && (rollNonce == null || showTotal)) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Tu grupo (${d.pool.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (d.pool.isNotEmpty()) OutlinedButton(onClick = { rollNonce = null; app.tools.clearDice() }) { Text("Vaciar") }
+                if (d.pool.isNotEmpty()) QuietButton(onClick = { rollNonce = null; app.tools.clearDice() }) { Text("Vaciar") }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 d.pool.forEachIndexed { i, k -> DieFace(k.sides, "${k.sides}", 48.dp, Modifier.clickable { rollNonce = null; app.tools.removeDieAt(i) }) }
             }
             if (d.pool.isNotEmpty()) Text("Toca un dado del grupo para quitarlo", style = MaterialTheme.typography.labelSmall, color = Neon.Muted)
@@ -308,7 +299,7 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
             }
         }
     } else Page("Tirar dados", nav, maxWidth = 720.dp, bottomBar = {
-        Column(Modifier.background(if (big) Color.Transparent else Neon.Bg0.copy(alpha = 0.92f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(Modifier.background(if (big) Color.Transparent else Neon.Bg0).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally) { palette(); controls() }
     }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -321,17 +312,16 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
     }
 }
 
-/** "TOTAL" con el número dorado que cuenta hacia arriba y una línea dorada (prototipo aprobado). */
+/** "Total" con el número que cuenta hacia arriba. */
 @Composable
 private fun PhoneDiceTotal(total: Int, modifier: Int, key: Any?) {
     val p = remember { Animatable(0f) }
     LaunchedEffect(key) { p.snapTo(0f); p.animateTo(1f, tween(700)) }
     val eased = 1f - (1f - p.value) * (1f - p.value) * (1f - p.value)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("TOTAL", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
-        Text("${(total * eased).toInt()}", fontSize = if (windowShape().tablet) 104.sp else 72.sp, fontWeight = FontWeight.ExtraBold, color = Neon.ChampagneLight)
-        Box(Modifier.fillMaxWidth(0.3f * eased).height(1.dp).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Neon.Champagne, Color.Transparent))))
-        if (modifier != 0) Text("incluye modificador ${if (modifier > 0) "+" else ""}$modifier", color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
+        Text("Total", color = Neon.Muted, fontSize = 14.sp)
+        Text("${(total * eased).toInt()}", fontSize = if (windowShape().tablet) 104.sp else 72.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+        if (modifier != 0) Text("incluye modificador ${if (modifier > 0) "+" else ""}$modifier", color = Neon.Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -370,12 +360,12 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
                 FilterChip(t.mode == TimerMode.RANDOM, { app.tools.setTimerMode(TimerMode.RANDOM) }, label = { Text("Aleatorio") })
                 Spacer(Modifier.weight(1f))
                 FilterChip(settings.timerSounds, { scope.launch { app.settingsStore.setTimerSounds(!settings.timerSounds) } },
-                    label = { Text(if (settings.timerSounds) "🔊 Sonido" else "🔇 Sonido") })
+                    label = { Text("Sonido") })
             }
             if (t.mode == TimerMode.FIXED) {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(secondsText, { v -> secondsText = v.filter(Char::isDigit).take(4); secondsText.toIntOrNull()?.let(app.tools::setFixedSeconds) },
-                        Modifier.width(110.dp), label = { Text("Segundos") }, singleLine = true,
+                        Modifier.width(112.dp), label = { Text("Segundos") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     listOf(30, 60, 90).forEach { s -> FilterChip(t.fixedSeconds == s, { secondsText = "$s"; app.tools.setFixedSeconds(s) }, label = { Text("$s s") }) }
                 }
@@ -390,8 +380,8 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(10.dp)) {
                     val stroke = androidx.compose.ui.graphics.drawscope.Stroke(14f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     drawCircle(Neon.Bg1, radius = size.minDimension / 2)
-                    drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, style = stroke)
-                    val ringColor = when { expired -> Neon.Loss; t.mode == TimerMode.FIXED && running && remaining <= 10_000 -> Neon.Loss; else -> Neon.Champagne }
+                    drawArc(Neon.Bg2, 0f, 360f, false, style = stroke)
+                    val ringColor = when { expired -> Neon.Loss; t.mode == TimerMode.FIXED && running && remaining <= 10_000 -> Neon.Loss; else -> Neon.Magenta }
                     when {
                         expired -> drawArc(ringColor.copy(alpha = blink.value), 0f, 360f, false, style = stroke)
                         t.mode == TimerMode.FIXED -> drawArc(ringColor, -90f, 360f * left, false, style = stroke)
@@ -400,20 +390,21 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (t.turn > 0) Text("TURNO ${t.turn}", fontSize = (11 * k).sp, letterSpacing = 3.sp, color = Neon.Muted)
+                    if (t.turn > 0) Text("Turno ${t.turn}", fontSize = (14 * k).sp, color = Neon.Muted)
                     when {
-                        expired -> Text("¡TIEMPO!", fontSize = (40 * k).sp, fontWeight = FontWeight.Black, color = Neon.Loss, modifier = Modifier.alpha(blink.value))
-                        t.mode == TimerMode.FIXED -> Text(clockLabel(remaining), fontSize = (64 * k).sp, fontWeight = FontWeight.ExtraBold,
-                            color = if (running && remaining <= 10_000) Neon.Loss else Neon.Text)
-                        running -> Text("· · ·", fontSize = (44 * k).sp, fontWeight = FontWeight.ExtraBold, color = Neon.Champagne, modifier = Modifier.alpha(blink.value))
+                        expired -> Text("Tiempo", fontSize = (40 * k).sp, fontWeight = FontWeight.Medium, color = Neon.Loss, modifier = Modifier.alpha(blink.value))
+                        t.mode == TimerMode.FIXED -> Text(clockLabel(remaining), fontSize = (64 * k).sp, fontWeight = FontWeight.Medium,
+                            color = if (running && remaining <= 10_000) Neon.Loss else Neon.Text,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+                        running -> Text("· · ·", fontSize = (44 * k).sp, fontWeight = FontWeight.Medium, color = Neon.Text, modifier = Modifier.alpha(blink.value))
                         else -> Text("Listo", fontSize = (40 * k).sp, fontWeight = FontWeight.Medium, color = Neon.Text)
                     }
-                    Text(if (t.turn == 0) "Toca para empezar" else "Toca: siguiente turno", fontSize = (12 * k).sp, color = Neon.ChampagneLight,
-                        modifier = Modifier.padding(top = 6.dp))
+                    Text(if (t.turn == 0) "Toca para empezar" else "Toca: siguiente turno", fontSize = (12 * k).sp, color = Neon.Muted,
+                        modifier = Modifier.padding(top = 8.dp))
                 }
             }
             }
-            OutlinedButton(onClick = app.tools::stopTimer, Modifier.navigationBarsPadding().padding(top = 12.dp, bottom = 20.dp), enabled = running || expired) { Text("Detener contador") }
+            QuietButton(onClick = app.tools::stopTimer, Modifier.navigationBarsPadding().padding(top = 12.dp, bottom = 20.dp), enabled = running || expired) { Text("Detener contador") }
         }
     }
 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.gamenight.tv.spotify.SpotifyCard
 import com.gamenight.tv.spotify.SpotifyRepository
 import com.gamenight.tv.spotify.spotifyCardVisible
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.shared.protocol.LeadChanged
 import com.gamenight.shared.protocol.SlotSpin
@@ -76,7 +75,7 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                 is ScoreChanged -> flash = ScoreFlash(m.playerId, m.delta, System.nanoTime())
                 is SlotSpin -> spin = m.winnerId to System.nanoTime()
                 is DiceRolled -> { diceNonce = m.nonce; sounds?.play(Clip.SPIN, server.settings.value.soundsOn) }
-                is LeadChanged -> leadBanner = screen?.rows?.firstOrNull { it.player.id == m.playerId }?.let { "¡${it.player.name} toma el liderato!" }
+                is LeadChanged -> leadBanner = screen?.rows?.firstOrNull { it.player.id == m.playerId }?.let { "${it.player.name} toma el liderato" }
                 else -> Unit
             }
         }
@@ -115,14 +114,14 @@ fun TvRoot(server: TvServer, sounds: Sounds? = null, spotify: SpotifyRepository?
                 }
             }
             // Marca GameNight en todas las pantallas (fuera de la transición).
-            BrandRow(14.sp, Modifier.padding(start = 34.dp, top = 24.dp))
+            BrandRow(14.sp, Modifier.padding(start = 32.dp, top = 24.dp))
             // Fuera de la transición: avisos que no deben animarse con la pantalla.
             (ui as? TvUiState.Showing)?.let { s ->
                 if (!s.connected) ReconnectOverlay(s.pairCode)
                 updateBadge(updates?.state?.collectAsStateWithLifecycle()?.value)?.let { msg ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                        TvText(msg, 22.sp, androidx.compose.ui.graphics.Color.White, FontWeight.Bold, Modifier.padding(20.dp)
-                            .background(Neon.PrimaryGradient, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
+                        TvText(msg, 22.sp, Neon.Text, FontWeight.Medium, Modifier.padding(20.dp)
+                            .background(Neon.Bg2, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
                     }
                 }
             }

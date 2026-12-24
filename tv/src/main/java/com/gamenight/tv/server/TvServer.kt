@@ -120,7 +120,7 @@ class TvServer(private val context: Context, private val scope: CoroutineScope) 
         _ui.value = when {
             screen != null -> TvUiState.Showing(screen, connected, pairing.code)
             protocolMismatch -> waiting("Actualiza GameNight en el celular y la TV")
-            connected -> waiting("📱 Celular conectado · elige una herramienta")
+            connected -> waiting("Celular conectado · elige una herramienta")
             else -> waiting()
         }
     }

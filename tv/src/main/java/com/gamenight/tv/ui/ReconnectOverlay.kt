@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun ReconnectOverlay(pairCode: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-        TvText(if (pairCode.isEmpty()) "📱 Reconectando…" else "📱 Reconectando… · Otro celular: código $pairCode", 24.sp, Palette.Text, modifier = Modifier.padding(24.dp)
-            .background(Neon.Bg0.copy(alpha = 0.85f), RoundedCornerShape(20.dp)).border(1.dp, Neon.Magenta, RoundedCornerShape(20.dp)).padding(horizontal = 20.dp, vertical = 8.dp))
+        TvText(if (pairCode.isEmpty()) "Reconectando…" else "Reconectando… · Otro celular: código $pairCode", 24.sp, Palette.Text, modifier = Modifier.padding(24.dp)
+            .background(Neon.Bg2, RoundedCornerShape(12.dp)).border(1.dp, Neon.GlassLine, RoundedCornerShape(12.dp)).padding(horizontal = 20.dp, vertical = 8.dp))
     }
 }

@@ -30,11 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.gamenight.design.Neon
 import com.gamenight.design.OutfitFamily
-import com.gamenight.design.SubtleGlass
+import com.gamenight.design.GlassCard
 import com.gamenight.design.ToolGlyph
 import com.gamenight.design.ToolIcon
 import com.gamenight.shared.protocol.TvScreen
@@ -43,35 +42,34 @@ import com.gamenight.shared.rulesai.Span
 import com.gamenight.shared.rulesai.parseRulesText
 
 /**
- * Reglas en grande: la pregunta arriba y la respuesta con la conclusión destacada, viñetas y negritas en champaña
+ * Reglas en grande: la pregunta arriba y la respuesta con la conclusión destacada, viñetas y negritas
  * (mismo formato que el celular), para que toda la mesa lea lo mismo.
  */
 @Composable
 fun RulesScreen(s: TvScreen.Rules) {
     Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 64.dp, bottom = 40.dp)) {
         Row {
-            ToolIcon(ToolGlyph.RULES, 22.dp)
-            Spacer(Modifier.width(10.dp))
-            BasicText(("Reglas" + if (s.game.isNotBlank()) " · ${s.game}" else "").uppercase(), style = TextStyle(color = Neon.Champagne,
-                fontSize = 13.sp, letterSpacing = 0.28.em, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium))
+            ToolIcon(ToolGlyph.RULES, 24.dp)
+            Spacer(Modifier.width(12.dp))
+            Text("Reglas" + if (s.game.isNotBlank()) " · ${s.game}" else "", 16.sp, Neon.Muted)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         if (s.question.isBlank()) {
             Spacer(Modifier.weight(1f))
             Text("Escribe tu pregunta en el celular", 30.sp, Neon.Text, FontWeight.Medium)
             Spacer(Modifier.height(8.dp))
-            Text("La respuesta aparecerá aquí para que todos la lean.", 16.sp, Neon.Muted)
+            Text("La respuesta aparecerá aquí para que todos la lean", 16.sp, Neon.Muted)
             Spacer(Modifier.weight(1.4f))
             return@Column
         }
         Text(s.question, 26.sp, Neon.Text, FontWeight.Medium, maxLines = 2)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         val answer = s.answer
         val error = s.error
         when {
             s.loading -> {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(0.35f, 1f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "a")
-                Text("Consultando las reglas…", 20.sp, Neon.ChampagneLight, modifier = Modifier.alpha(pulse))
+                Text("Consultando las reglas…", 20.sp, Neon.Text, modifier = Modifier.alpha(pulse))
             }
             answer != null -> AnswerCard(answer, s.sources, s.provider)
             error != null -> Text(error, 20.sp, Neon.Loss, maxLines = 2)
@@ -82,14 +80,14 @@ fun RulesScreen(s: TvScreen.Rules) {
 @Composable
 private fun AnswerCard(answer: String, sources: List<String>, provider: String?) {
     val blocks = remember(answer) { parseRulesText(answer) }
-    SubtleGlass(Modifier.fillMaxWidth(), corner = 16.dp) {
+    GlassCard(Modifier.fillMaxWidth(), corner = 16.dp) {
         Column(Modifier.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             blocks.forEachIndexed { i, block ->
                 val lead = i == 0 && block is RulesBlock.Paragraph
                 when (block) {
                     is RulesBlock.Paragraph -> RichText(styled(block.spans), if (lead) 22.sp else 18.sp, if (lead) FontWeight.Medium else FontWeight.Normal)
                     is RulesBlock.Bullet -> Row {
-                        Text(block.marker, 18.sp, Neon.Champagne, FontWeight.SemiBold, modifier = Modifier.width(28.dp))
+                        Text(block.marker, 18.sp, Neon.Muted, FontWeight.Medium, modifier = Modifier.width(28.dp))
                         RichText(styled(block.spans), 18.sp, FontWeight.Normal, Modifier.weight(1f))
                     }
                 }
@@ -99,7 +97,7 @@ private fun AnswerCard(answer: String, sources: List<String>, provider: String?)
                 provider != null -> "Sin fuentes: respuesta del conocimiento del modelo ($provider)"
                 else -> null
             }
-            note?.let { Text(it, 13.sp, Neon.Muted, modifier = Modifier.padding(top = 4.dp)) }
+            note?.let { Text(it, 14.sp, Neon.Muted, modifier = Modifier.padding(top = 4.dp)) }
         }
     }
 }
@@ -116,6 +114,6 @@ private fun RichText(text: AnnotatedString, size: TextUnit, weight: FontWeight, 
 
 private fun styled(spans: List<Span>): AnnotatedString = buildAnnotatedString {
     spans.forEach { sp ->
-        if (sp.bold) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Neon.ChampagneLight)) { append(sp.text) } else append(sp.text)
+        if (sp.bold) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(sp.text) } else append(sp.text)
     }
 }

@@ -1,13 +1,14 @@
 package com.gamenight.mobile.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gamenight.updater.UpdateController
@@ -18,7 +19,7 @@ import com.gamenight.updater.installedVersionName
 fun UpdateSection(updates: UpdateController) {
     val context = LocalContext.current
     val s by updates.state.collectAsStateWithLifecycle()
-    Column {
+    Column(Modifier.padding(top = 16.dp)) {
         Text("Actualización", style = MaterialTheme.typography.titleMedium)
         Text("Versión instalada ${installedVersionName(context)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(

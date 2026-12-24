@@ -30,7 +30,7 @@ enum class Tool { COUNTER, FIRST_PLAYER, DICE, TIMER, LIFE, RULES }
 
 /** Colores por defecto para jugadores nuevos. */
 val DefaultPlayerColors: List<Long> = listOf(
-    0xFFFF4FD8, 0xFF3EE0FF, 0xFF3DFFA8, 0xFFFFD166, 0xFF7C5CFF, 0xFFFF4F6A, 0xFFF76B15, 0xFF0090FF, 0xFF46A758, 0xFFD6409F,
+    0xFF3EE0FF, 0xFF3DFFA8, 0xFFFFD166, 0xFF7C5CFF, 0xFFFF4F6A, 0xFFF76B15, 0xFF0090FF, 0xFF46A758, 0xFFD6409F, 0xFFFF4FD8,
 )
 
 data class SetupPlayer(val name: String, val color: Long, val startScore: Int)

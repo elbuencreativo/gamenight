@@ -13,14 +13,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gamenight.shared.protocol.PlayerView
-import com.gamenight.design.HaloAvatar
+import com.gamenight.design.onColor
 import com.gamenight.design.OutfitFamily
 
+/** Ficha del jugador: su color con el puesto adentro (igual que en el celular). */
 @Composable
-fun PlayerAvatar(p: PlayerView, size: Dp = 48.dp) = HaloAvatar(p.color, p.emoji, size)
+fun PlaceDot(place: Int, color: Long, size: Dp) {
+    val c = Color(color)
+    Box(Modifier.size(size).background(c, CircleShape), contentAlignment = Alignment.Center) {
+        TvText("$place°", (size.value * 0.4f).sp, onColor(c), FontWeight.SemiBold)
+    }
+}
 
 @Composable
 fun TvText(
@@ -29,4 +33,5 @@ fun TvText(
     color: Color = Palette.Text,
     weight: FontWeight = FontWeight.Normal,
     modifier: Modifier = Modifier,
-) = BasicText(text, modifier, style = TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = OutfitFamily), maxLines = 1)
+) = BasicText(text, modifier, style = TextStyle(color = color, fontSize = size, fontWeight = weight, fontFamily = OutfitFamily, // Cifras del mismo ancho solo en números: el reloj y los puntos no saltan.
+    fontFeatureSettings = if (text.none(Char::isLetter)) "tnum" else null), maxLines = 1)

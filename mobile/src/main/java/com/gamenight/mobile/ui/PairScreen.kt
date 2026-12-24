@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -61,17 +61,17 @@ fun PairScreen(app: GameNightApp, nav: Nav) {
                         .addOnSuccessListener { code -> if (!app.tvLink.pairWithUri(code.rawValue.orEmpty())) error = "Ese no es un código de GameNight." }
                         .addOnFailureListener { failed(it) }
                 } catch (e: Exception) { failed(e) }
-            }, Modifier.fillMaxWidth().height(56.dp)) { Text("Escanear QR de la TV") }
+            }, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(12.dp)) { Text("Escanear QR de la TV") }
             Text("TVs en tu red", style = MaterialTheme.typography.titleMedium)
             if (tvs.isEmpty()) Text("Buscando… abre GameNight en la TV.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             tvs.forEach { tv ->
-                Column(Modifier.fillMaxWidth().clickable { codeFor = tv }.padding(vertical = 10.dp)) {
-                    Text("📺 ${tv.name}", style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.fillMaxWidth().clickable { codeFor = tv }.padding(vertical = 12.dp)) {
+                    Text("${tv.name}", style = MaterialTheme.typography.titleMedium)
                     Text("Tocar para escribir el código", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            OutlinedButton(onClick = { codeFor = FoundTv("", "", DEFAULT_PORT) }, Modifier.fillMaxWidth()) { Text("Escribir IP y código de la TV") }
-            OutlinedButton(onClick = { scope.launch { app.forgetTv() } }, Modifier.fillMaxWidth()) { Text("Olvidar la TV guardada") }
+            QuietButton(onClick = { codeFor = FoundTv("", "", DEFAULT_PORT) }, Modifier.fillMaxWidth()) { Text("Escribir IP y código de la TV") }
+            QuietButton(onClick = { scope.launch { app.forgetTv() } }, Modifier.fillMaxWidth()) { Text("Olvidar la TV guardada") }
         }
     }
 

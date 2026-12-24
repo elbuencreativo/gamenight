@@ -28,13 +28,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +52,7 @@ import com.gamenight.design.GlassCard
 import com.gamenight.design.RankRow
 import com.gamenight.design.WinnersReveal
 import com.gamenight.design.Neon
+import com.gamenight.design.onColor
 import com.gamenight.design.NeonPrimaryButton
 import com.gamenight.mobile.GameNightApp
 import com.gamenight.mobile.data.AppSettings
@@ -63,13 +63,7 @@ import com.gamenight.mobile.domain.defaultName
 import com.gamenight.shared.model.WinRule
 import com.gamenight.shared.model.Placement
 import com.gamenight.mobile.domain.CounterPlayer
-import com.gamenight.design.GradientText
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.LaunchedEffect
 import com.gamenight.shared.rules.placements
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,7 +81,7 @@ private class DraftPlayer(name: String, color: Long, score: String) {
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         RoundButton("−", enabled = value > min) { onChange(value - 1) }
-        Text("$value", fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, color = Neon.Text)
+        Text("$value", fontSize = 48.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
         RoundButton("+", enabled = value < max) { onChange(value + 1) }
     }
 }
@@ -95,7 +89,7 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int) {
 @Composable
 fun RoundButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(52.dp).border(2.dp, if (enabled) Neon.Text else Neon.GlassLine, CircleShape)
+        Modifier.size(52.dp).clip(CircleShape).background(Neon.Bg2)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, fontSize = 28.sp, color = if (enabled) Neon.Text else Neon.Muted) }
@@ -133,17 +127,17 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(contentAlignment = Alignment.Center) { GlassCard(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(initial, { initial = it.filter { c -> c.isDigit() || c == '-' }.take(6) }, Modifier.weight(1f),
                             label = { Text("Puntuación inicial") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                        OutlinedButton(onClick = { drafts.forEach { it.score = initial.ifEmpty { "0" } } }) { Text("Aplicar a todos") }
+                        QuietButton(onClick = { drafts.forEach { it.score = initial.ifEmpty { "0" } } }) { Text("Aplicar a todos") }
                     }
                 } }
             }
             gridItemsIndexed(drafts, key = { _, d -> d.key }) { i, d ->
-                GlassCard(Modifier.fillMaxWidth().animateItem(), tint = Color(d.color).copy(alpha = 0.10f)) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCard(Modifier.fillMaxWidth().animateItem()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             NameField(d.name, { d.name = it }, defaultName(i), saved, drafts.filter { it !== d }.map { it.name }, Modifier.weight(1f),
                                 label = "Nombre")
@@ -154,7 +148,7 @@ fun CounterSetupScreen(app: GameNightApp, nav: Nav) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(DefaultPlayerColors) { c ->
                                 Box(Modifier.size(32.dp).background(Color(c), CircleShape)
-                                    .border(if (c == d.color) 3.dp else 0.dp, Color.White, CircleShape).clickable { d.color = c })
+                                    .border(if (c == d.color) 4.dp else 0.dp, Color.White, CircleShape).clickable { d.color = c })
                             }
                         }
                     }
@@ -192,7 +186,7 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
     val last = c.history.lastOrNull()
     val big = windowShape().tablet
     Page("Contador de puntos", nav, maxWidth = 1120.dp, actions = { TextButton(onClick = { confirmNew = true }) { Text("Nueva", color = Neon.Text) } }, bottomBar = {
-        Surface(color = if (big) Color.Transparent else Neon.Bg0.copy(alpha = 0.92f), contentColor = Neon.Text) {
+        Surface(color = if (big) Color.Transparent else Neon.Bg0, contentColor = Neon.Text) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(last?.let { l -> "Último: ${c.players.firstOrNull { it.id == l.playerId }?.name ?: "?"} ${signed(l.delta)}" } ?: "Toca el número para escribir",
@@ -200,33 +194,33 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
                     TextButton(onClick = { scope.launch { app.tools.undo() } }, enabled = last != null) { Text("Deshacer") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { confirmReset = true }, Modifier.weight(1f)) { Text("Reiniciar puntos") }
+                    QuietButton(onClick = { confirmReset = true }, Modifier.weight(1f)) { Text("Reiniciar puntos") }
                     NeonPrimaryButton("Fin de la partida", { confirmFinish = true }, Modifier.weight(1f), height = 44.dp)
                 }
             }
         }
     }) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(340.dp), Modifier.padding(pad).padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             gridItems(c.players, key = { it.id }) { p ->
                 val place = places[p.id] ?: 1
                 val lead = place == 1 && c.players.any { it.score != p.score }
-                GlassCard(Modifier.fillMaxWidth().animateItem(), glow = lead, tint = Color(p.color).copy(alpha = 0.10f)) {
+                GlassCard(Modifier.fillMaxWidth().animateItem(), accent = lead) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).background(Color(p.color), CircleShape), contentAlignment = Alignment.Center) {
-                                Text("$place°", fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Text("$place°", fontWeight = FontWeight.SemiBold, color = onColor(Color(p.color)))
                             }
                             Spacer(Modifier.width(12.dp))
                             Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Neon.Text)
-                            Box(Modifier.background(Color(p.color), RoundedCornerShape(12.dp)).clickable { keypadFor = p.id }
-                                .padding(horizontal = 14.dp, vertical = 4.dp)) {
-                                Text("${p.score}", fontSize = if (big) 44.sp else 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Neon.Bg2).clickable { keypadFor = p.id }
+                                .padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                Text("${p.score}", fontSize = if (big) 44.sp else 32.sp, fontWeight = FontWeight.SemiBold, color = Neon.Text)
                             }
                             if (c.players.size > 1) RemoveButton(p.name) { confirmRemove = p }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Steps.forEach { s -> StepButton(s, Modifier.weight(1f)) { add(p.id, s) } } }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Steps.forEach { s -> StepButton(-s, Modifier.weight(1f)) { add(p.id, -s) } } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Steps.forEach { s -> StepButton(s, Modifier.weight(1f)) { add(p.id, s) } } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Steps.forEach { s -> StepButton(-s, Modifier.weight(1f)) { add(p.id, -s) } } }
                     }
                 }
             }
@@ -259,10 +253,9 @@ fun CounterScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, t
 private fun StepButton(value: Int, modifier: Modifier, onPress: () -> Unit) {
     val color = if (value >= 0) Neon.Gain else Neon.Loss
     Box(
-        modifier.height(if (windowShape().tablet) 56.dp else 44.dp).background(color.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).clickable(onClick = onPress),
+        modifier.height(if (windowShape().tablet) 56.dp else 44.dp).clip(RoundedCornerShape(8.dp)).background(Neon.Bg2).clickable(onClick = onPress),
         contentAlignment = Alignment.Center,
-    ) { Text(signed(value), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = color) }
+    ) { Text(signed(value), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = color) }
 }
 
 @Composable
@@ -297,17 +290,17 @@ private fun KeypadDialog(name: String, onDismiss: () -> Unit, onApply: (Int) -> 
     )
 }
 
-/** Ganadores en el celular (prototipo aprobado): lugares de abajo hacia arriba y el ganador al final, en dorado. */
+/** Ganadores en el celular (prototipo aprobado): lugares de abajo hacia arriba y el ganador al final, en el acento. */
 @Composable
 private fun PhonePodium(podium: List<Placement>, players: List<CounterPlayer>, onBack: () -> Unit, onNew: () -> Unit) {
     val byId = players.associateBy { it.id }
     val rows = remember(podium) { podium.mapNotNull { pl -> byId[pl.playerId]?.let { RankRow(pl.place, it.name, it.color, pl.total) } } }
-    Box(Modifier.fillMaxSize().background(Neon.BackgroundBrush)) {
+    Box(Modifier.fillMaxSize().background(Neon.Bg0)) {
         val big = windowShape().tablet
         Column(Modifier.align(Alignment.Center).widthIn(max = 760.dp).fillMaxSize().systemBarsPadding().padding(16.dp)) {
             WinnersReveal(rows, textSize = if (big) 24.sp else 16.sp, rowGap = if (big) 12.dp else 8.dp, modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 24.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onBack, Modifier.weight(1f).height(52.dp)) { Text("Volver al contador") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuietButton(onClick = onBack, Modifier.weight(1f).height(52.dp)) { Text("Volver al contador") }
                 NeonPrimaryButton("Nueva partida", onNew, Modifier.weight(1f), height = 52.dp)
             }
         }

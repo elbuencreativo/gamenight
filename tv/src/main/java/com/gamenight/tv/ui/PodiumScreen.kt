@@ -10,7 +10,7 @@ import com.gamenight.design.RankRow
 import com.gamenight.design.WinnersReveal
 import com.gamenight.shared.protocol.TvScreen
 
-/** Ganadores en la TV (prototipo aprobado): lugares de abajo hacia arriba y el ganador al final, en dorado. */
+/** Ganadores en la TV (prototipo aprobado): lugares de abajo hacia arriba y el ganador al final, en el acento. */
 @Composable
 fun PodiumScreen(s: TvScreen.Podium) {
     val rows = remember(s) { s.placements.take(8).map { RankRow(it.place, it.player.name, it.player.color, it.total) } }

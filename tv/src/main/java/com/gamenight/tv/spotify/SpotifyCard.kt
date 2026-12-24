@@ -67,7 +67,7 @@ fun SpotifyCard(repo: SpotifyRepository, visible: Boolean, modifier: Modifier = 
         val i = info ?: return@AnimatedVisibility
         val cover = remember(i.cover) { i.cover?.asImageBitmap() }
         Row(
-            Modifier.width(300.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Neon.Bg0.copy(alpha = 0.6f)).background(Neon.Glass)
+            Modifier.width(300.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Neon.Bg1)
                 .border(1.dp, Neon.GlassLine, RoundedCornerShape(12.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -81,7 +81,7 @@ fun SpotifyCard(repo: SpotifyRepository, visible: Boolean, modifier: Modifier = 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.ic_spotify), "Spotify", Modifier.size(10.dp))
                     Spacer(Modifier.width(4.dp))
-                    TvText(if (i.playing) "Sonando" else "En pausa", 9.sp, Palette.Accent.copy(alpha = 0.85f))
+                    TvText(if (i.playing) "Sonando" else "En pausa", 9.sp, Palette.TextMuted)
                 }
             }
         }

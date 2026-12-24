@@ -1,37 +1,27 @@
 package com.gamenight.design
 
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 
 /** Tokens del sistema "Neón" (spec 2026-11-29). Un solo lugar para el look de la TV y el celular. */
 object Neon {
-    val Bg0 = Color(0xFF07071A)
-    val Bg1 = Color(0xFF140A33)
-    val Bg2 = Color(0xFF021B2B)
-    val Glass = Color(0x12FFFFFF)      // blanco al 7 %
-    val GlassLine = Color(0x24FFFFFF)  // blanco al 14 %
-    val Text = Color(0xFFF4F0FF)
-    val Muted = Color(0xFFA9A3C9)
+    /** Superficies: fondo, tarjeta y elemento elevado. La profundidad sale de estos pasos, sin degradados ni halos. */
+    val Bg0 = Color(0xFF0F0C1D)
+    val Bg1 = Color(0xFF181430)
+    val Bg2 = Color(0xFF241E42)
+    val GlassLine = Color(0x1AFFFFFF)  // blanco al 10 %
+    val Text = Color(0xFFF1EEFA)
+    val Muted = Color(0xFFA7A1C2)
+    /** Único acento: acción principal, selección y ganador. El texto encima va en [OnMagenta]. */
     val Magenta = Color(0xFFFF4FD8)
-    val Cyan = Color(0xFF3EE0FF)
-    val Violet = Color(0xFF7C5CFF)
-    val Gain = Color(0xFF3DFFA8)
-    val Loss = Color(0xFFFF4F6A)
-    val Gold = Color(0xFFFFD166)
-    /** Dorado champán de las revelaciones premium (un solo acento). */
-    val Champagne = Color(0xFFE8C987)
-    val ChampagneLight = Color(0xFFF7E3B0)
-
-    /** Fondo radial morado → azul noche → petróleo. */
-    val BackgroundBrush: Brush = Brush.radialGradient(
-        0f to Bg1, 0.55f to Bg0, 1f to Bg2,
-        center = androidx.compose.ui.geometry.Offset.Zero, radius = 2600f,
-    )
-    val TitleGradient: Brush = Brush.horizontalGradient(listOf(Magenta, Cyan))
-    val PrimaryGradient: Brush = Brush.horizontalGradient(listOf(Magenta, Violet))
-    val PodiumGradient: Brush = Brush.verticalGradient(listOf(Gold, Magenta))
+    val OnMagenta = Color(0xFF26061F)
+    val Gain = Color(0xFF4CC38A)
+    val Loss = Color(0xFFF2666F)
 }
+
+/** Texto legible sobre un color de jugador: oscuro en los claros, blanco en los oscuros. */
+fun onColor(c: Color): Color = if (c.luminance() > 0.25f) Neon.Bg0 else Color.White
 
 /** Verde para sumas (y cero), rojo para restas. */
 fun deltaColor(delta: Int): Color = if (delta >= 0) Neon.Gain else Neon.Loss
