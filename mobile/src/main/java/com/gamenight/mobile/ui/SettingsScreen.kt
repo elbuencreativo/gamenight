@@ -1,5 +1,6 @@
 package com.gamenight.mobile.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -26,8 +27,9 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     val scope = rememberCoroutineScope()
     val s = app.settingsStore
-    Page("Ajustes", nav) { pad ->
-        PageColumn(pad, scroll = true) {
+    val twoPane = windowShape().twoPane
+    val general = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("TV", style = MaterialTheme.typography.titleMedium)
             Text(settings.tvName?.let { "Emparejada con $it" } ?: "Sin TV emparejada", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { nav.go(Route.Pair) }) { Text(if (settings.tvName == null) "Emparejar TV" else "Cambiar de TV") }
@@ -36,8 +38,12 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             NowPlayingAccessLine(app.tvLink.tvStatus.collectAsStateWithLifecycle().value?.nowPlayingAccess) { app.tvLink.openNowPlayingAccess() }
             SettingSwitch("Sonidos en la TV", "Tragaperras, dados y podio: clips cortos que bajan la música un instante.", settings.soundsOn) { scope.launch { s.setSounds(it) } }
             SettingSwitch("Sonidos del reloj", "Tic-tac que se acelera y buzzer al llegar a cero.", settings.timerSounds) { scope.launch { s.setTimerSounds(it) } }
-            Text("Celular", style = MaterialTheme.typography.titleMedium)
+            Text("Este dispositivo", style = MaterialTheme.typography.titleMedium)
             SettingSwitch("Vibración", "Confirma los puntos y la ruleta.", settings.haptics) { scope.launch { s.setHaptics(it) } }
+        }
+    }
+    val rules = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Buscador de reglas", style = MaterialTheme.typography.titleMedium)
             Text("Gemini (busca en Google y muestra fuentes)", fontSize = 13.sp)
             ApiKeyField(settings.geminiKey, "Sin clave. Créala gratis en aistudio.google.com (Get API key).") { k -> scope.launch { s.setGeminiKey(k) } }
@@ -49,7 +55,14 @@ fun SettingsScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
             Text("Nombres guardados", style = MaterialTheme.typography.titleMedium)
             Text(if (saved.isEmpty()) "Todavía no hay nombres guardados." else saved.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (saved.isNotEmpty()) TextButton(onClick = { scope.launch { app.names.clear() } }) { Text("Borrar nombres guardados") }
-            UpdateSection(app.updates)
+        }
+    }
+    Page("Ajustes", nav, maxWidth = if (twoPane) 1200.dp else 640.dp) { pad ->
+        PageColumn(pad, scroll = true) {
+            if (twoPane) Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { general(); UpdateSection(app.updates) }
+                Column(Modifier.weight(1f)) { rules() }
+            } else { general(); rules(); UpdateSection(app.updates) }
             androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
         }
     }

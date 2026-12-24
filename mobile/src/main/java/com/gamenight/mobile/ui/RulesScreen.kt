@@ -79,8 +79,9 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
     var loading by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<RulesAnswer?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    Page("Reglas", nav) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val twoPane = windowShape().twoPane
+    val form = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val setup = rulesSetup(settings.geminiKey != null, settings.groqKey != null, settings.tavilyKey != null)
             setup?.let { st ->
                 SetupCard(st, open = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
@@ -126,6 +127,10 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                     Text("Más exacto, pero te saca de la app", fontSize = 11.sp, color = Neon.Muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
                 }
             }
+        }
+    }
+    val result = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (loading) {
                 val pulse by rememberInfiniteTransition(label = "p").animateFloat(0.3f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "a")
                 Text("Revisando las reglas…", color = Neon.ChampagneLight, modifier = Modifier.alpha(pulse))
@@ -135,6 +140,17 @@ fun RulesScreen(app: GameNightApp, settings: AppSettings, nav: Nav) {
                 RulesAnswerCard(a) { uri -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) } }
                 Text("Respuesta generada por IA: ante la duda, el reglamento del juego manda.", fontSize = 11.sp, color = Neon.Muted)
             }
+        }
+    }
+    Page("Reglas", nav, maxWidth = if (twoPane) 1200.dp else 720.dp) { pad ->
+        if (twoPane) Row(Modifier.padding(pad).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form(); Spacer(Modifier.height(24.dp)) }
+            Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState())) {
+                if (!loading && error == null && answer == null) Text("La respuesta aparece aquí.", color = Neon.Muted, modifier = Modifier.padding(top = 20.dp))
+                result(); Spacer(Modifier.height(24.dp))
+            }
+        } else Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            form(); result()
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -212,12 +228,12 @@ private fun styled(spans: List<Span>): AnnotatedString = buildAnnotatedString {
     }
 }
 
-/** Campo de una clave de IA en Ajustes: oculta, guardada solo en este celular. */
+/** Campo de una clave de IA en Ajustes: oculta, guardada solo en este dispositivo. */
 @Composable
 fun ApiKeyField(current: String?, emptyHint: String, onSave: (String?) -> Unit) {
     var text by remember(current) { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (current == null) emptyHint else "Clave guardada en este celular (…${current.takeLast(4)}).",
+        Text(if (current == null) emptyHint else "Clave guardada en este dispositivo (…${current.takeLast(4)}).",
             fontSize = 12.sp, color = Neon.Muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(text, { text = it.trim() }, Modifier.weight(1f), label = { Text(if (current == null) "Pega tu clave" else "Reemplazar clave") },

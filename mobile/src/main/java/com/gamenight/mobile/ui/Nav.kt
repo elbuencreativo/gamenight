@@ -1,5 +1,11 @@
 package com.gamenight.mobile.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -90,6 +96,8 @@ fun Page(
     actions: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     fab: @Composable () -> Unit = {},
+    /** Ancho máximo del contenido y de la barra inferior, centrados: en tableta nada se estira de lado a lado. */
+    maxWidth: Dp = Dp.Unspecified,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     NeonBackground(Modifier.fillMaxSize()) {
@@ -118,13 +126,20 @@ fun Page(
                     ),
                 )
             },
-            bottomBar = { if (!typing) bottomBar() },
+            bottomBar = {
+                if (!typing) Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.widthIn(max = maxWidth)) { bottomBar() }
+                }
+            },
             floatingActionButton = fab,
             containerColor = Color.Transparent,
             // Sin esto el contenido no tiene color de texto y Android lo pinta negro.
             contentColor = Neon.Text,
-            content = content,
-        )
+        ) { pad ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = maxWidth).fillMaxSize(), contentAlignment = Alignment.TopCenter) { content(pad) }
+            }
+        }
     }
 }
 

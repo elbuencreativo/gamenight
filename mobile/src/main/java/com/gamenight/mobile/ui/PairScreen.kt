@@ -49,11 +49,11 @@ fun PairScreen(app: GameNightApp, nav: Nav) {
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(status) { if (status == LinkStatus.CONNECTED) nav.back() }
 
-    Page("Emparejar TV", nav) { pad ->
+    Page("Emparejar TV", nav, maxWidth = 560.dp) { pad ->
         PageColumn(pad) {
             Text(linkLabel(status), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = {
-                // El escáner lo pone Google Play Services: si falta o falla en este celular, se ofrece el código, sin cerrar la app.
+                // El escáner lo pone Google Play Services: si falta o falla en este dispositivo, se ofrece el código, sin cerrar la app.
                 val failed = { e: Exception -> Log.w("GameNight", "No se leyó el QR", e); error = "No se leyó ningún código. Si el escáner no abre, usa \"Escribir IP y código de la TV\"." }
                 try {
                     val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()

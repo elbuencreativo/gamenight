@@ -73,7 +73,7 @@ fun LifeSetupScreen(app: GameNightApp, nav: Nav) {
     var start by remember { mutableIntStateOf(40) }
     val saved by app.names.names.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    Page("Vida (Magic)", nav, bottomBar = {
+    Page("Vida (Magic)", nav, maxWidth = 640.dp, bottomBar = {
         NeonPrimaryButton("Empezar", {
             scope.launch { app.names.remember(names.take(count)) }
             app.tools.startLife(names.take(count), start)
@@ -130,16 +130,20 @@ fun LifeScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, nav:
         if (settings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
         scope.launch { app.tools.changeLife(i, d, cmdMode[i]) }
     }
+    val win = windowShape()
+    val hex = if (win.tablet) 80.dp else 56.dp
     Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().padding(8.dp)) {
         val n = game.players.size
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val rows: List<List<Seat>> = when (n) {
+            // Pantalla apaisada sobre la mesa: los jugadores están en los lados largos, así que nadie lee de costado.
+            val rows: List<List<Seat>> = if (win.landscape && n > 2) listOf((0 until n / 2).map { Seat(it, 180) }, (n / 2 until n).map { Seat(it, 0) })
+            else when (n) {
                 2 -> listOf(listOf(Seat(0, 180)), listOf(Seat(1, 0)))
                 3 -> listOf(listOf(Seat(0, 180)), listOf(Seat(1, 90), Seat(2, 270)))
                 else -> listOf(listOf(Seat(0, 90), Seat(1, 270)), listOf(Seat(2, 90), Seat(3, 270)))
             }
             rows.forEachIndexed { r, row ->
-                Row(Modifier.fillMaxWidth().weight(if (n == 3 && r == 1) 1.25f else 1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().weight(if (n == 3 && r == 1 && !win.landscape) 1.25f else 1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { seat ->
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             LifePanel(game, seat.index, cmdMode[seat.index], Modifier.fillMaxSize().rotateLayout(seat.rotation),
@@ -152,9 +156,9 @@ fun LifeScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, nav:
             }
         }
         // Hexágono del centro: menú
-        Box(Modifier.align(Alignment.Center).size(56.dp).background(Neon.Bg0, HexShape).border(1.5.dp, Neon.Champagne, HexShape)
+        Box(Modifier.align(Alignment.Center).size(hex).background(Neon.Bg0, HexShape).border(1.5.dp, Neon.Champagne, HexShape)
             .clickable { menu = true }, contentAlignment = Alignment.Center) {
-            Text("≡", fontSize = 26.sp, color = Neon.Champagne)
+            Text("≡", fontSize = if (win.tablet) 38.sp else 26.sp, color = Neon.Champagne)
         }
     }
     if (menu) AlertDialog(
@@ -199,14 +203,15 @@ private fun LifePanel(game: LifeGame, index: Int, from: Int?, modifier: Modifier
             .border(if (from != null) 2.dp else 1.5.dp, if (from != null) Neon.Champagne else c.copy(alpha = 0.7f), shape),
     ) {
         val density = LocalDensity.current
+        val k = if (windowShape().tablet) 1.6f else 1f // textos y chips más grandes en tableta
         val lifeSize = with(density) { minOf(maxHeight.toPx() * 0.40f, maxWidth.toPx() * 0.26f).toSp() }
-        val small = with(density) { minOf(maxHeight.toPx() * 0.055f, 9.dp.toPx() * 1.4f).toSp() }
+        val small = with(density) { minOf(maxHeight.toPx() * 0.055f, 9.dp.toPx() * 1.4f * k).toSp() }
         // Zonas de toque: mitad izquierda resta, mitad derecha suma
         Row(Modifier.fillMaxSize()) {
             listOf(-1, 1).forEach { sign ->
                 Box(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClick = { onChange(sign) }, onLongClick = { onChange(10 * sign) }),
                     contentAlignment = if (sign < 0) Alignment.CenterStart else Alignment.CenterEnd) {
-                    Text(if (sign < 0) "−" else "+", fontSize = 28.sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.38f),
+                    Text(if (sign < 0) "−" else "+", fontSize = (28 * k).sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.38f),
                         modifier = Modifier.padding(horizontal = 18.dp))
                 }
             }
@@ -228,27 +233,27 @@ private fun LifePanel(game: LifeGame, index: Int, from: Int?, modifier: Modifier
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("DAÑO DE COMANDANTE", fontSize = (small.value * 0.85f).sp, letterSpacing = 1.4.sp, color = Color.White.copy(alpha = 0.5f), maxLines = 1)
                 Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    game.players.forEachIndexed { k, o ->
-                        if (k == index) return@forEachIndexed
-                        val dmg = p.commander[k]
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp * k * k)) {
+                    game.players.forEachIndexed { rival, o ->
+                        if (rival == index) return@forEachIndexed
+                        val dmg = p.commander[rival]
                         Row(Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
                             .border(1.dp, if (dmg >= 15) Neon.Loss else Color(o.color).copy(alpha = 0.75f), RoundedCornerShape(999.dp))
-                            .clickable { onCommander(k) }.padding(horizontal = 8.dp, vertical = 3.dp),
+                            .clickable { onCommander(rival) }.padding(horizontal = 8.dp * k, vertical = 3.dp * k * k),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(6.dp).background(Color(o.color), CircleShape))
+                            Box(Modifier.size(6.dp * k).background(Color(o.color), CircleShape))
                             Text(" $dmg", fontSize = (small.value * 1.25f).sp, fontWeight = FontWeight.Bold, color = if (dmg >= 15) Color(0xFFFFD0D6) else Color.White)
                         }
                     }
                 }
             }
         }
-        if (from != null) Text("Listo", fontSize = 12.sp, color = Neon.ChampagneLight, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+        if (from != null) Text("Listo", fontSize = (12 * k).sp, color = Neon.ChampagneLight, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
             .border(1.dp, Neon.Champagne, RoundedCornerShape(999.dp)).clickable(onClick = onDone).padding(horizontal = 10.dp, vertical = 4.dp))
         if (why != null) Box(Modifier.fillMaxSize().background(Color(0xB8040410), shape), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("ELIMINADO", fontSize = 18.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold, color = Neon.Loss)
-                Text(why, fontSize = 11.sp, color = Neon.Muted)
+                Text("ELIMINADO", fontSize = (18 * k).sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold, color = Neon.Loss)
+                Text(why, fontSize = (11 * k).sp, color = Neon.Muted)
             }
         }
     }

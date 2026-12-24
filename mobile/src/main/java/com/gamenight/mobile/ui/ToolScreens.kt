@@ -1,5 +1,12 @@
 package com.gamenight.mobile.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
 import com.gamenight.mobile.domain.SlotDraft
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.material3.TextButton
@@ -26,7 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -112,7 +119,9 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
     // Mientras gira, el orden no muestra a quien está por salir.
     val drawn = if (spinning) first.drawn.filter { it.id != first.winnerId } else first.drawn
     val allOut = first.draw && first.remaining.isEmpty()
-    Page("Primer jugador", nav, bottomBar = {
+    val win = windowShape()
+    val big = win.tablet
+    val button = @Composable {
         NeonPrimaryButton(when {
             allOut && !spinning -> "Empezar otro sorteo"
             first.draw -> if (first.drawn.isEmpty()) "Sortear" else "Sacar al siguiente"
@@ -126,39 +135,53 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
                 app.tools.state.value.first.winnerId?.let { spin = it to System.nanoTime() }
             }
         }, Modifier.fillMaxWidth().padding(16.dp), enabled = !(first.draw && spinning), height = 64.dp)
-    }) { pad ->
-        LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item(key = "top") {
+    }
+    val modes = @Composable {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false to "Quién empieza", true to "Sorteo sin repetir").forEach { (draw, label) ->
+                FilterChip(first.draw == draw, { if (first.draw != draw) { clearReel(); app.tools.setDrawMode(draw) } }, label = { Text(label) })
+            }
+        }
+    }
+    // En una tableta de 8" acostada el alto no alcanza para el carrete grande con el nombre debajo.
+    val roomy = big && (!win.twoPane || win.height >= 680)
+    val reel = @Composable {
+        // En tableta el carrete está siempre a la vista, aunque no se haya girado.
+        val shown = if (spin != null) first.players else if (big) drafts.map { it.player } else emptyList()
+        if (shown.isNotEmpty()) {
+            Box(contentAlignment = Alignment.Center) {
+                SoftSpotlight(if (big && !roomy) Modifier.size(400.dp, 200.dp) else Modifier.size(if (big) 440.dp else 340.dp), winner != null)
+                // Ya detenido se pasa como nombre fijo: al girar la tableta no se repite la animación.
+                SlotMachine(shown.map { SlotEntry(it.id, it.name, it.color) }, spin.takeIf { revealed == null }, revealed,
+                    rowHeight = if (roomy) 84.dp else 62.dp, width = if (roomy) 440.dp else 320.dp, textSize = if (roomy) 34.sp else 26.sp,
+                    onTick = { if (!tvConnected) app.sounds.tick() },
+                    onStop = { revealed = it })
+            }
+        }
+        if (spin != null) {
+            Column(Modifier.height(if (roomy) 110.dp else 86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                if (winner != null) {
+                    Text(if (first.draw) "${drawn.size}.º EN SALIR" else "EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
+                    ShimmerText(winner.name, if (roomy) 48.sp else 36.sp, key = spin)
+                }
+            }
+        } else Column(Modifier.padding(top = if (big) 12.dp else 0.dp).then(if (big) Modifier.height(if (roomy) 110.dp else 86.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (first.draw) "¿Quién sale?" else "🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
+            if (first.draw) Text("Quien sale queda eliminado, hasta que salgan todos.", fontSize = 13.sp, color = Neon.Muted, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+    val order = @Composable {
+        if (first.draw && drawn.isNotEmpty()) DrawOrder(drawn.map { it.name }, drafts.size - drawn.size, enabled = !spinning) {
+            clearReel(); app.tools.restartDraw()
+        }
+    }
+    val players = @Composable { modifier: Modifier, header: @Composable () -> Unit, footer: @Composable () -> Unit ->
+        LazyVerticalGrid(GridCells.Adaptive(300.dp), modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(false to "Quién empieza", true to "Sorteo sin repetir").forEach { (draw, label) ->
-                            FilterChip(first.draw == draw, { if (first.draw != draw) { clearReel(); app.tools.setDrawMode(draw) } }, label = { Text(label) })
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    if (first.players.isNotEmpty() && spin != null) {
-                        Box(contentAlignment = Alignment.Center) {
-                            SoftSpotlight(Modifier.size(340.dp), winner != null)
-                            SlotMachine(first.players.map { SlotEntry(it.id, it.name, it.color) }, spin, null,
-                                rowHeight = 62.dp, width = 320.dp, textSize = 26.sp,
-                                onTick = { if (!tvConnected) app.sounds.tick() },
-                                onStop = { revealed = it })
-                        }
-                        Column(Modifier.height(86.dp).padding(top = 12.dp).graphicsLayer { alpha = pop.value.coerceIn(0f, 1f); translationY = (1f - pop.value) * 14f * density },
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (winner != null) {
-                                Text(if (first.draw) "${drawn.size}.º EN SALIR" else "EMPIEZA", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
-                                ShimmerText(winner.name, 36.sp, key = spin)
-                            }
-                        }
-                    } else {
-                        Text(if (first.draw) "¿Quién sale?" else "🎰 ¿Quién empieza?", style = MaterialTheme.typography.titleLarge)
-                        if (first.draw) Text("Quien sale queda eliminado, hasta que salgan todos.", fontSize = 13.sp, color = Neon.Muted, modifier = Modifier.padding(top = 4.dp))
-                    }
-                    if (first.draw && drawn.isNotEmpty()) DrawOrder(drawn.map { it.name }, drafts.size - drawn.size, enabled = !spinning) {
-                        clearReel(); app.tools.restartDraw()
-                    }
-                    Spacer(Modifier.height(12.dp))
+                    header()
                     Text("Jugadores", style = MaterialTheme.typography.titleMedium)
                     Stepper(drafts.size, { n ->
                         // El número libre más bajo: así "Jugador 2" no aparece dos veces tras quitar a alguien.
@@ -168,16 +191,30 @@ fun FirstPlayerScreen(app: GameNightApp, state: ToolsState, settings: AppSetting
                     }, min = 2, max = MAX_SLOT_PLAYERS)
                 }
             }
-            items(drafts, key = { it.number }) { d ->
+            gridItems(drafts, key = { it.number }) { d ->
                 val out = if (first.draw) drawn.indexOfFirst { it.id == d.player.id } else -1
-                Row(Modifier.fillMaxWidth().animateItem().alpha(if (out >= 0) 0.55f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Sin animar la posición: si la lista crece arriba, las filas no se montan sobre el contador.
+                Row(Modifier.fillMaxWidth().animateItem(placementSpec = null).alpha(if (out >= 0) 0.55f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     NameField(d.name, { v -> drafts[drafts.indexOfFirst { it.number == d.number }] = d.copy(name = v); edited() }, defaultName(d.number - 1), saved,
                         drafts.filter { it.number != d.number }.map { it.name }, Modifier.weight(1f),
                         label = if (out >= 0) "Ya salió · ${out + 1}.º" else "Nombre (opcional)")
                     if (drafts.size > 2) Box(Modifier.padding(top = 16.dp)) { RemoveButton(d.player.name) { drafts.removeAll { it.number == d.number }; edited() } }
                 }
             }
+            item(key = "end", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(bottom = 24.dp)) { footer() } }
         }
+    }
+    if (win.twoPane) Page("Primer jugador", nav, maxWidth = 1200.dp) { pad ->
+        Row(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1.15f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) { modes(); reel() }
+                Box(Modifier.widthIn(max = 480.dp).navigationBarsPadding()) { button() }
+            }
+            players(Modifier.weight(1f).fillMaxHeight(), {}, order)
+        }
+    } else Page("Primer jugador", nav, maxWidth = 720.dp, bottomBar = button) { pad ->
+        players(Modifier.padding(pad), { modes(); Spacer(Modifier.height(8.dp)); reel(); order(); Spacer(Modifier.height(12.dp)) }, {})
     }
 }
 
@@ -207,55 +244,79 @@ fun DiceScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvCo
     LaunchedEffect(showTotal) {
         if (showTotal && rollNonce != null && settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
-    Page("Tirar dados", nav, bottomBar = {
-        Column(Modifier.background(Neon.Bg0.copy(alpha = 0.92f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(DieKind.entries) { k -> DieFace(k.sides, "${k.sides}", 58.dp, Modifier.clickable { app.tools.addDie(k) }) }
-            }
-            GlassCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Modificador", color = Neon.Muted)
-                        Text(if (d.modifier >= 0) "+${d.modifier}" else "${d.modifier}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    RoundButton("−") { app.tools.changeModifier(-1) }
-                    Spacer(Modifier.size(10.dp))
-                    RoundButton("+") { app.tools.changeModifier(1) }
-                }
-            }
-            NeonPrimaryButton("Lanzar dados", {
-                scope.launch {
-                    app.tools.rollDice()
-                    showTotal = false
-                    rollNonce = System.nanoTime()
-                    if (!tvConnected && settings.soundsOn) app.sounds.spin()
-                }
-            }, Modifier.fillMaxWidth(), enabled = d.pool.isNotEmpty(), height = 60.dp)
+    val win = windowShape()
+    val big = win.tablet
+    val palette = @Composable {
+        val face = when { !big -> 58.dp; win.twoPane && win.height < 680 -> 64.dp; else -> 84.dp }
+        if (win.twoPane) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(16.dp), maxItemsInEachRow = 3) {
+            DieKind.entries.forEach { k -> DieFace(k.sides, "${k.sides}", face, Modifier.clickable { app.tools.addDie(k) }) }
+        } else LazyRow(horizontalArrangement = Arrangement.spacedBy(if (big) 20.dp else 12.dp)) {
+            items(DieKind.entries) { k -> DieFace(k.sides, "${k.sides}", face, Modifier.clickable { app.tools.addDie(k) }) }
         }
+    }
+    val controls = @Composable {
+        GlassCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Modificador", color = Neon.Muted)
+                    Text(if (d.modifier >= 0) "+${d.modifier}" else "${d.modifier}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                RoundButton("−") { app.tools.changeModifier(-1) }
+                Spacer(Modifier.size(10.dp))
+                RoundButton("+") { app.tools.changeModifier(1) }
+            }
+        }
+        NeonPrimaryButton("Lanzar dados", {
+            scope.launch {
+                app.tools.rollDice()
+                showTotal = false
+                rollNonce = System.nanoTime()
+                if (!tvConnected && settings.soundsOn) app.sounds.spin()
+            }
+        }, Modifier.fillMaxWidth(), enabled = d.pool.isNotEmpty(), height = 60.dp)
+    }
+    val roll = d.roll
+    val sides = if (roll != null && rollNonce != null) roll.results.map { it.kind.sides } else d.pool.map { it.sides }
+    val tray = @Composable {
+        DiceTray(sides, if (rollNonce != null) roll?.results?.map { it.value } else null, rollNonce,
+            faceSize = when { big && sides.size > 6 -> 88.dp; big -> 120.dp; sides.size > 4 -> 64.dp; else -> 84.dp },
+            modifier = Modifier.padding(top = 24.dp, bottom = 8.dp), onDone = { showTotal = true })
+        if (roll != null && rollNonce != null && showTotal) PhoneDiceTotal(roll.total, roll.modifier, rollNonce)
+    }
+    val group = @Composable {
+        if (sides.isNotEmpty() && (rollNonce == null || showTotal)) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Tu grupo (${d.pool.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (d.pool.isNotEmpty()) OutlinedButton(onClick = { rollNonce = null; app.tools.clearDice() }) { Text("Vaciar") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                d.pool.forEachIndexed { i, k -> DieFace(k.sides, "${k.sides}", 48.dp, Modifier.clickable { rollNonce = null; app.tools.removeDieAt(i) }) }
+            }
+            if (d.pool.isNotEmpty()) Text("Toca un dado del grupo para quitarlo", style = MaterialTheme.typography.labelSmall, color = Neon.Muted)
+        }
+    }
+    if (win.twoPane) Page("Tirar dados", nav, maxWidth = 1200.dp) { pad ->
+        Row(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                if (sides.isEmpty()) Text("Toca los dados de la derecha para armar tu grupo", fontSize = 18.sp, color = Neon.Muted) else tray()
+            }
+            Column(Modifier.width(400.dp).fillMaxHeight().navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(24.dp)) { palette(); group() }
+                controls()
+            }
+        }
+    } else Page("Tirar dados", nav, maxWidth = 720.dp, bottomBar = {
+        Column(Modifier.background(if (big) Color.Transparent else Neon.Bg0.copy(alpha = 0.92f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) { palette(); controls() }
     }) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val roll = d.roll
-            val sides = if (roll != null && rollNonce != null) roll.results.map { it.kind.sides } else d.pool.map { it.sides }
             if (sides.isEmpty()) {
                 Spacer(Modifier.height(40.dp))
                 Text("Toca los dados de abajo para armar tu grupo", color = Neon.Muted)
-            } else {
-                DiceTray(sides, if (rollNonce != null) roll?.results?.map { it.value } else null, rollNonce,
-                    faceSize = if (sides.size > 4) 64.dp else 84.dp, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-                    onDone = { showTotal = true })
-                if (roll != null && rollNonce != null && showTotal) PhoneDiceTotal(roll.total, roll.modifier, rollNonce)
-                if (rollNonce == null || showTotal) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tu grupo (${d.pool.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (d.pool.isNotEmpty()) OutlinedButton(onClick = { rollNonce = null; app.tools.clearDice() }) { Text("Vaciar") }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        d.pool.forEachIndexed { i, k -> DieFace(k.sides, "${k.sides}", 48.dp, Modifier.clickable { rollNonce = null; app.tools.removeDieAt(i) }) }
-                    }
-                    if (d.pool.isNotEmpty()) Text("Toca un dado del grupo para quitarlo", style = MaterialTheme.typography.labelSmall, color = Neon.Muted)
-                }
-            }
+            } else { tray(); group() }
         }
     }
 }
@@ -268,7 +329,7 @@ private fun PhoneDiceTotal(total: Int, modifier: Int, key: Any?) {
     val eased = 1f - (1f - p.value) * (1f - p.value) * (1f - p.value)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("TOTAL", color = Neon.Muted, letterSpacing = 3.sp, fontSize = 13.sp)
-        Text("${(total * eased).toInt()}", fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, color = Neon.ChampagneLight)
+        Text("${(total * eased).toInt()}", fontSize = if (windowShape().tablet) 104.sp else 72.sp, fontWeight = FontWeight.ExtraBold, color = Neon.ChampagneLight)
         Box(Modifier.fillMaxWidth(0.3f * eased).height(1.dp).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Neon.Champagne, Color.Transparent))))
         if (modifier != 0) Text("incluye modificador ${if (modifier > 0) "+" else ""}$modifier", color = Neon.Muted, modifier = Modifier.padding(top = 6.dp))
     }
@@ -301,7 +362,8 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
     val expired = t.phase == TimerPhase.EXPIRED
     val left = if (t.totalMs > 0) remaining.toFloat() / t.totalMs else 1f
     val blink = rememberInfiniteTransition(label = "blink").animateFloat(0.45f, 1f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "b")
-    Page("Reloj de turno", nav) { pad ->
+    val cap = if (windowShape().tablet) 520.dp else 270.dp
+    Page("Reloj de turno", nav, maxWidth = 720.dp) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(t.mode == TimerMode.FIXED, { app.tools.setTimerMode(TimerMode.FIXED) }, label = { Text("Fijo") })
@@ -320,11 +382,13 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
             } else {
                 Text("Entre 15 y 45 s al azar. Nadie sabe cuánto queda.", fontSize = 12.sp, color = Neon.Muted, modifier = Modifier.padding(top = 8.dp))
             }
-            Spacer(Modifier.weight(1f))
-            // Botón principal: un círculo grande al centro; tocarlo pasa al siguiente turno.
-            Box(Modifier.size(270.dp).clip(CircleShape).clickable(onClick = app.tools::nextTurn), contentAlignment = Alignment.Center) {
+            // Botón principal: un círculo grande al centro; tocarlo pasa al siguiente turno. Crece con el espacio (tableta).
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+            val dial = minOf(maxWidth, maxHeight, cap)
+            val k = dial / 270.dp
+            Box(Modifier.size(dial).clip(CircleShape).clickable(onClick = app.tools::nextTurn), contentAlignment = Alignment.Center) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(10.dp)) {
-                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(14f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(14f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     drawCircle(Neon.Bg1, radius = size.minDimension / 2)
                     drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, false, style = stroke)
                     val ringColor = when { expired -> Neon.Loss; t.mode == TimerMode.FIXED && running && remaining <= 10_000 -> Neon.Loss; else -> Neon.Champagne }
@@ -336,20 +400,20 @@ fun TimerScreen(app: GameNightApp, state: ToolsState, settings: AppSettings, tvC
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (t.turn > 0) Text("TURNO ${t.turn}", fontSize = 11.sp, letterSpacing = 3.sp, color = Neon.Muted)
+                    if (t.turn > 0) Text("TURNO ${t.turn}", fontSize = (11 * k).sp, letterSpacing = 3.sp, color = Neon.Muted)
                     when {
-                        expired -> Text("¡TIEMPO!", fontSize = 40.sp, fontWeight = FontWeight.Black, color = Neon.Loss, modifier = Modifier.alpha(blink.value))
-                        t.mode == TimerMode.FIXED -> Text(clockLabel(remaining), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold,
+                        expired -> Text("¡TIEMPO!", fontSize = (40 * k).sp, fontWeight = FontWeight.Black, color = Neon.Loss, modifier = Modifier.alpha(blink.value))
+                        t.mode == TimerMode.FIXED -> Text(clockLabel(remaining), fontSize = (64 * k).sp, fontWeight = FontWeight.ExtraBold,
                             color = if (running && remaining <= 10_000) Neon.Loss else Neon.Text)
-                        running -> Text("· · ·", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = Neon.Champagne, modifier = Modifier.alpha(blink.value))
-                        else -> Text("Listo", fontSize = 40.sp, fontWeight = FontWeight.Medium, color = Neon.Text)
+                        running -> Text("· · ·", fontSize = (44 * k).sp, fontWeight = FontWeight.ExtraBold, color = Neon.Champagne, modifier = Modifier.alpha(blink.value))
+                        else -> Text("Listo", fontSize = (40 * k).sp, fontWeight = FontWeight.Medium, color = Neon.Text)
                     }
-                    Text(if (t.turn == 0) "Toca para empezar" else "Toca: siguiente turno", fontSize = 12.sp, color = Neon.ChampagneLight,
+                    Text(if (t.turn == 0) "Toca para empezar" else "Toca: siguiente turno", fontSize = (12 * k).sp, color = Neon.ChampagneLight,
                         modifier = Modifier.padding(top = 6.dp))
                 }
             }
-            Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = app.tools::stopTimer, Modifier.padding(bottom = 20.dp), enabled = running || expired) { Text("Detener contador") }
+            }
+            OutlinedButton(onClick = app.tools::stopTimer, Modifier.navigationBarsPadding().padding(top = 12.dp, bottom = 20.dp), enabled = running || expired) { Text("Detener contador") }
         }
     }
 }

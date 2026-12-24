@@ -114,7 +114,10 @@ fun SlotMachine(
         onStop(winner)
     }
     LaunchedEffect(shownWinnerId) {
-        if (spin == null && shownWinnerId != null) { pos = slotStopRow(ids, shownWinnerId, 0).toFloat(); stoppedOn = shownWinnerId; winScale.snapTo(1.12f) }
+        if (spin == null && shownWinnerId != null) {
+            pos = slotStopRow(ids, shownWinnerId, 1).toFloat() // con una vuelta siempre hay un nombre encima
+            stoppedOn = shownWinnerId; winScale.snapTo(1.12f)
+        }
     }
     // Desenfoque de movimiento solo vertical (la dirección del giro) y en pasos de 2 dp: la mitad del costo de GPU y
     // sin recrear el efecto en cada cuadro (en la TV de Teatro el desenfoque completo rozaba el límite de 60 fps).

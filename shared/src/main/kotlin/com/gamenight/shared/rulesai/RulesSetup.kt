@@ -16,7 +16,7 @@ fun rulesSetup(gemini: Boolean, groq: Boolean, tavily: Boolean): RulesSetup? {
     if (missing.isEmpty()) return null
     return when {
         !gemini && !groq -> RulesSetup("No se han conectado las APIs necesarias",
-            "Para que la app responda (y lo muestre en la TV) necesitas una clave gratis de Gemini o de Groq; queda guardada solo en este celular. Mientras tanto puedes preguntar en Google IA.", missing, canAsk = false)
+            "Para que la app responda (y lo muestre en la TV) necesitas una clave gratis de Gemini o de Groq; queda guardada solo en este dispositivo. Mientras tanto puedes preguntar en Google IA.", missing, canAsk = false)
         !gemini -> RulesSetup("Falta conectar Gemini",
             "Responderá Groq, sin la búsqueda de Google" + if (tavily) "." else " y de memoria (sin fuentes), porque también falta Tavily.", missing, canAsk = true)
         !groq -> RulesSetup("Falta el respaldo de Groq",

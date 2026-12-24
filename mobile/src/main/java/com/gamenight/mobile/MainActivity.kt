@@ -1,5 +1,6 @@
 package com.gamenight.mobile
 
+import androidx.activity.SystemBarStyle
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,7 +12,9 @@ import com.gamenight.mobile.ui.GameNightTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // La app siempre es oscura: íconos claros en las barras del sistema aunque el dispositivo esté en modo claro.
+        val dark = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(dark, dark)
         // Mientras GameNight está abierto en pantalla, el celular no se duerme (se apaga normal al salir de la app).
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         useFullMotion() // animaciones a velocidad normal aunque el celular las tenga reducidas
